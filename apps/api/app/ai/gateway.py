@@ -146,7 +146,9 @@ def write_replay(ihash: str, task: str, version: str, provider: str, model: str,
 
 
 async def complete(task: str, schema: type[BaseModel], variables: dict, *, temperature: float = 0.0,
-                   max_output_tokens: int = 2048, mock: Callable[[], dict] | None = None) -> BaseModel:
+                   max_output_tokens: int = 2048, mock: Callable[[], dict] | None = None,
+                   smaller: dict | None = None) -> BaseModel:
+    """smaller: variables for a trimmed prompt, sent to a provider that rejects the full one as too large (413)."""
     p = render(task, variables)
     ihash = input_hash(p, schema)
     start = time.perf_counter()
@@ -170,6 +172,19 @@ async def complete(task: str, schema: type[BaseModel], variables: dict, *, tempe
     real = not over_budget and settings.ai_provider != "mock"
     order = list(dict.fromkeys([settings.ai_provider, *settings.ai_fallbacks])) if real else []
     system = _system_with_schema(p.system, schema)
+    small = render(task, smaller) if smaller else None
+
+    async def ask(mod, user: str, system: str):
+        text, usage = await _with_retry(lambda: mod.generate_json(user, system, schema.model_json_schema(),
+                                                                  temperature, max_output_tokens))
+        try:
+            return schema.model_validate_json(_extract_json(text)), usage
+        except ValidationError as ve:
+            repair = (f"Return only JSON that validates against this schema. Errors: {ve.errors()[:5]} "
+                      f"Previous output: {text[:4000]}")
+            text, usage = await mod.generate_json(repair, system, schema.model_json_schema(), 0.0, max_output_tokens)
+            return schema.model_validate_json(_extract_json(text)), usage
+
     errors: list[str] = []
     for name in order:
         mod = PROVIDERS.get(name)
@@ -177,16 +192,13 @@ async def complete(task: str, schema: type[BaseModel], variables: dict, *, tempe
             continue
         t0 = time.perf_counter()
         try:
-            text, usage = await _with_retry(lambda mod=mod: mod.generate_json(p.user, system, schema.model_json_schema(),
-                                                                       temperature, max_output_tokens))
             try:
-                obj = schema.model_validate_json(_extract_json(text))
-            except ValidationError as ve:
-                repair = (f"Return only JSON that validates against this schema. Errors: {ve.errors()[:5]} "
-                          f"Previous output: {text[:4000]}")
-                text, usage = await mod.generate_json(repair, system, schema.model_json_schema(), 0.0,
-                                                      max_output_tokens)
-                obj = schema.model_validate_json(_extract_json(text))
+                obj, usage = await ask(mod, p.user, system)
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 413 or small is None:
+                    raise
+                log.info("ai_prompt_trimmed", task=task, provider=name)
+                obj, usage = await ask(mod, small.user, _system_with_schema(small.system, schema))
         except Exception as e:  # noqa: BLE001
             ms = int((time.perf_counter() - t0) * 1000)
             _cb_record(name, False)

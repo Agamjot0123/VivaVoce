@@ -55,5 +55,5 @@
 - [x] S2 ownership signal (commit share as "Context for your examiner" / "Worth a closer look", instructor only)
 - [x] S3 Hinglish answers (option on New viva; Sarvam code-mix → Whisper auto-detect; prompt branch) — real-provider path needs `SARVAM_API_KEY` to verify
 - [x] S4 code pointer (identifiers the student named are highlighted in the report's evidence code)
-- [ ] S4 practice walkthrough (not built)
+- [x] S4 practice walkthrough (after the hint, the cited code stays on screen and lights up lines as the student names identifiers)
 - [x] S5 `GET /cohort.csv` (formula-safe cells)

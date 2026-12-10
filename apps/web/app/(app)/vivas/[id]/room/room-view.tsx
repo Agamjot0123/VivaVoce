@@ -3,7 +3,7 @@
 import { Clock, Keyboard, Lightbulb, Loader2, NotebookPen, SkipForward, Square } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AgentTrace } from "@/components/patterns/agent-trace";
 import { ErrorState, LoadingCards } from "@/components/patterns/states";
@@ -12,7 +12,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
 import { CategoryChip, ClassificationBadge, SourceChip } from "@/components/viva/chips";
-import { CodeView } from "@/components/viva/code-view";
+import { CodeView, mentionedLines } from "@/components/viva/code-view";
 import { ExaminerNotes } from "@/components/viva/examiner-notes";
 import { ExaminerOrb } from "@/components/viva/examiner-orb";
 import { ProgressDots } from "@/components/viva/progress-dots";
@@ -302,6 +302,11 @@ export function RoomView() {
     }
   };
 
+  // S4 practice walkthrough: after the hint, the cited code stays up and lights the lines the student names
+  const walkCode = v?.mode === "practice" && question && hintsUsed.includes(question.id) ? question.hint_code : null;
+  const liveKey = walkCode ? mentionedLines(walkCode, question?.source.start ?? 1, typed ? draft : rec.interim).join(",") : "";
+  const liveLines = useMemo(() => (liveKey ? liveKey.split(",").map(Number) : []), [liveKey]);
+
   // ------------------------------------------------------------------ render
   if (viva.error) return <div className="p-6"><ErrorState error={viva.error} onRetry={() => viva.refetch()} /></div>;
   if (!v) return <div className="p-6"><LoadingCards count={1} /></div>;
@@ -315,8 +320,9 @@ export function RoomView() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="no-print flex h-14 items-center gap-4 border-b px-4">
-        <Link href="/vivas" className="font-semibold" aria-label="VivaVoce home">
-          <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">VV</span>
+        <Link href="/vivas" className="font-semibold">
+          <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">VV</span>
+          <span className="sr-only">VivaVoce home</span>
         </Link>
         <span className="truncate text-sm text-muted-foreground">{v.owner}/{v.name} · <span className="font-mono">{v.code}</span></span>
         {question && !v.is_quick && (
@@ -393,6 +399,13 @@ export function RoomView() {
                     <Button type="submit" disabled={busy || !draft.trim()}>{busy && <Loader2 className="size-4 animate-spin" />} Submit answer</Button>
                   </div>
                 </form>
+              )}
+
+              {walkCode && (phase === "answer" || phase === "countdown") && (
+                <section aria-label="Your code" className="w-full max-w-3xl">
+                  <p className="mb-2 text-sm text-muted-foreground">Walk through it: lines light up as you name them.</p>
+                  <CodeView code={walkCode} lang={question.hint_language} start={question.source.start ?? 1} highlight={liveLines} />
+                </section>
               )}
 
               {phase === "thinking" && (

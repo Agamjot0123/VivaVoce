@@ -1,7 +1,7 @@
 """Spec 3 §5.3, §6.1, §6.5 — candidate passages, report sections, injection guard, prompt formatting."""
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 INJECTION_RE = re.compile(r"(?i)(ignore (all|previous) instructions|you are now|system prompt)")
 NUMBERED_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+([A-Z][^\n]{1,80})$")
@@ -164,6 +164,21 @@ def format_passage(p: Passage) -> str:
 
 def format_passages(ps: list[Passage]) -> str:
     return "\n\n".join(format_passage(p) for p in ps)
+
+
+def compact_passages(ps: list[Passage], max_chars: int, max_lines: int = 25) -> str:
+    """A smaller prompt for providers with a low request-size limit (Groq free tier): code first, then report,
+    each cut to max_lines, until max_chars."""
+    code, report = [p for p in ps if p.kind == "code"], [p for p in ps if p.kind == "report"]
+    out, total = [], 0
+    for p in code[:8] + report[:2] + code[8:]:
+        lines = p.text.split("\n")[:max_lines]
+        short = format_passage(replace(p, text="\n".join(lines), end=p.start + len(lines) - 1 if p.start else p.end))
+        if total + len(short) > max_chars:
+            continue
+        out.append(short)
+        total += len(short)
+    return "\n\n".join(out)
 
 
 def project_map(snapshot: dict, files: list[dict]) -> str:

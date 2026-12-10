@@ -72,3 +72,22 @@ test("voice path records with a fake microphone and submits", async ({ page }) =
   // the fake device has no words → "no answer"; the room moves on (no follow-up for no_answer)
   await expect(page.getByText(/couldn't hear that answer/i)).toBeVisible({ timeout: 30_000 });
 });
+
+test("practice walkthrough: after the hint, the cited code lights up the lines the student names", async ({ page }) => {
+  await loginAs(page, "student");
+  await page.goto("/vivas/new?sample=1");
+  await page.getByRole("radio", { name: /Practice/ }).check();
+  await page.getByRole("button", { name: "Prepare my viva" }).click();
+  await page.getByRole("button", { name: /Type your answers/ }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Begin viva" }).click();
+  await expect(page.getByLabel("Your answer")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: /Hint/ }).click();
+  await page.keyboard.press("Escape");
+  const code = page.getByRole("region", { name: "Your code" });
+  await expect(code.locator(".hl")).toHaveCount(0);
+  const ident = (await code.innerText()).match(/\b[a-z]+_[a-z_]+\b|\b[a-z]+[A-Z]\w*\b/)![0];
+  await page.getByLabel("Your answer").fill(`It calls ${ident} first.`);
+  await expect(code.locator(".hl").first()).toBeVisible();
+  await expectAccessible(page);
+});

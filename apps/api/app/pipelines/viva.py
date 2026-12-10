@@ -216,13 +216,17 @@ async def _prepare_viva(job_id: str, viva_id: str) -> None:
 async def _plan_full(db, viva: Viva, code: list[P.Passage], report: list[P.Passage], pmap: str) -> list[Question]:
     passages = {p.id: p for p in code + report}
     variables = {"project_map": pmap, "passages": P.format_passages(code + report), "retry_note": ""}
+    # Groq free tier caps a request (prompt + max_tokens) at 8k tokens: this trimmed prompt is ~3.5k
+    smaller = {**variables, "project_map": pmap[:1500], "passages": P.compact_passages(code + report, 7000)}
     plan = await gateway.complete("plan_questions", QuestionPlan, variables, temperature=0.2, max_output_tokens=4096,
-                                  mock=lambda: {"questions": PL.mock_plan(passages)})
+                                  mock=lambda: {"questions": PL.mock_plan(passages)}, smaller=smaller)
     check = PL.check_plan([q.model_dump() for q in plan.questions], passages)
     if not check.ok:
         variables["retry_note"] = check.retry_message()
+        smaller["retry_note"] = variables["retry_note"]
         retry = await gateway.complete("plan_questions", QuestionPlan, variables, temperature=0.2,
-                                       max_output_tokens=4096, mock=lambda: {"questions": PL.mock_plan(passages)})
+                                       max_output_tokens=4096, mock=lambda: {"questions": PL.mock_plan(passages)},
+                                       smaller=smaller)
         check = PL.merge_checks(check, PL.check_plan([q.model_dump() for q in retry.questions], passages), passages)
     if not check.ok:
         check = PL.fill_with_fallbacks(check, passages)
@@ -240,7 +244,8 @@ async def _plan_quick(db, viva: Viva, code: list[P.Passage], pmap: str) -> list[
     best = next((p for p in top if p.symbol_kind in ("function", "route")), top[0])
     out = await gateway.complete("quick_question", QuickQuestion,
                                  {"project_map": pmap, "passages": P.format_passages(top)}, temperature=0.2,
-                                 mock=lambda: {"question": PL.fallback_question("walkthrough", best)})
+                                 mock=lambda: {"question": PL.fallback_question("walkthrough", best)},
+                                 smaller={"project_map": pmap[:1500], "passages": P.compact_passages(top, 7000)})
     pq = out.question.model_dump()
     pq["category"] = "walkthrough"
     check = PL.check_plan([pq], passages)

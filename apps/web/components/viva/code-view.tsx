@@ -32,3 +32,16 @@ export function CodeView({ code, lang, start = 1, highlight = NONE }: { code: st
     </div>
   );
 }
+
+const words = (ident: string) => ident.replace(/_/g, " ").replace(/(?<=[a-z0-9])(?=[A-Z])/g, " ").toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Live S4 pointer: lines whose compound identifiers (snake_case / camelCase) the student has named, spaced or
+ *  joined. Mirrors `mentioned()` in apps/api/app/domain/viva/pointer.py, which marks the report's evidence code. */
+export function mentionedLines(code: string, start: number, text: string): number[] {
+  const spoken = ` ${(text.toLowerCase().match(/[a-z0-9]+/g) ?? []).join(" ")} `;
+  if (!spoken.trim()) return NONE;
+  return code.split("\n").flatMap((line, i) => (line.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) ?? []).some((id) => {
+    const w = words(id);
+    return w.length >= 2 && (spoken.includes(` ${w.join(" ")} `) || spoken.includes(` ${w.join("")} `));
+  }) ? [start + i] : []);
+}
