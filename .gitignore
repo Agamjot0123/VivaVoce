@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+apps/api/data/
+
+# node / next
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+apps/web/test-results/
+apps/web/playwright-report/
+
+# tooling
+graphify-out/
+.DS_Store

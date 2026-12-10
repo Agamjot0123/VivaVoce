@@ -1,0 +1,2635 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "VivaVoce API",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Healthz",
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_api_v1_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/demo": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Demo Login",
+    "operationId": "demo_login_api_v1_auth_demo_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DemoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/logout": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Logout",
+    "operationId": "logout_api_v1_auth_logout_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents": {
+   "post": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Upload",
+    "operationId": "upload_api_v1_documents_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_api_v1_documents_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents/{doc_id}": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Get Document",
+    "operationId": "get_document_api_v1_documents__doc_id__get",
+    "parameters": [
+     {
+      "name": "doc_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Doc Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/documents/{doc_id}/file": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Get File",
+    "operationId": "get_file_api_v1_documents__doc_id__file_get",
+    "parameters": [
+     {
+      "name": "doc_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Doc Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "jobs"
+    ],
+    "summary": "Get Job",
+    "operationId": "get_job_api_v1_jobs__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/jobs/{job_id}/events": {
+   "get": {
+    "tags": [
+     "jobs"
+    ],
+    "summary": "Job Events",
+    "operationId": "job_events_api_v1_jobs__job_id__events_get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/repos/preview": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Repo Preview",
+    "operationId": "repo_preview_api_v1_repos_preview_get",
+    "parameters": [
+     {
+      "name": "url",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Url"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RepoPreviewOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/repos/cached": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Cached Repos",
+    "description": "Pre-cached repos (the sample project and quick-viva fallbacks \u2014 'Try one of these instead').",
+    "operationId": "cached_repos_api_v1_repos_cached_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "List Vivas",
+    "operationId": "list_vivas_api_v1_vivas_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VivaSummary"
+         },
+         "type": "array",
+         "title": "Response List Vivas Api V1 Vivas Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Create Viva",
+    "operationId": "create_viva_api_v1_vivas_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateVivaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobStarted"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/quick": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Create Quick",
+    "operationId": "create_quick_api_v1_vivas_quick_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuickVivaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobStarted"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/sample-report": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Sample Report",
+    "description": "'Use the sample project': gives the caller their own copy of the seeded report document.",
+    "operationId": "sample_report_api_v1_vivas_sample_report_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/retake": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Retake",
+    "description": "D32: a new viva on the same repo + report.",
+    "operationId": "retake_api_v1_vivas__viva_id__retake_post",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RetakeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobStarted"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Get Viva",
+    "operationId": "get_viva_api_v1_vivas__viva_id__get",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     },
+     {
+      "name": "notes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Notes"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VivaDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/start": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Start",
+    "operationId": "start_api_v1_vivas__viva_id__start_post",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     },
+     {
+      "name": "notes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Notes"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/tick": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Tick",
+    "operationId": "tick_api_v1_vivas__viva_id__tick_post",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TickIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TickOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/questions/{qid}/answer": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Answer",
+    "operationId": "answer_api_v1_vivas__viva_id__questions__qid__answer_post",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     },
+     {
+      "name": "qid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Qid"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/questions/{qid}/skip": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Skip",
+    "operationId": "skip_api_v1_vivas__viva_id__questions__qid__skip_post",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     },
+     {
+      "name": "qid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Qid"
+      }
+     },
+     {
+      "name": "notes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Notes"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NextOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/end": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "End",
+    "operationId": "end_api_v1_vivas__viva_id__end_post",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/report": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Report",
+    "operationId": "report_api_v1_vivas__viva_id__report_get",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/report.pdf": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Report Pdf",
+    "operationId": "report_pdf_api_v1_vivas__viva_id__report_pdf_get",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vivas/{viva_id}/report.html": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Report Html",
+    "operationId": "report_html_api_v1_vivas__viva_id__report_html_get",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/questions/{qid}/audio": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Question Audio",
+    "operationId": "question_audio_api_v1_questions__qid__audio_get",
+    "parameters": [
+     {
+      "name": "qid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Qid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cohort": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Cohort",
+    "operationId": "cohort_api_v1_cohort_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CohortOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cohort.csv": {
+   "get": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Cohort Export",
+    "operationId": "cohort_export_api_v1_cohort_csv_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/demo/reset": {
+   "post": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Demo Reset",
+    "operationId": "demo_reset_api_v1_demo_reset_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Body_upload_api_v1_documents_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "parent_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Type"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "kind"
+    ],
+    "title": "Body_upload_api_v1_documents_post"
+   },
+   "CohortGap": {
+    "properties": {
+     "pattern": {
+      "type": "string",
+      "title": "Pattern"
+     },
+     "key_point": {
+      "type": "string",
+      "title": "Key Point"
+     },
+     "missed": {
+      "type": "integer",
+      "title": "Missed"
+     },
+     "asked": {
+      "type": "integer",
+      "title": "Asked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pattern",
+     "key_point",
+     "missed",
+     "asked"
+    ],
+    "title": "CohortGap"
+   },
+   "CohortOut": {
+    "properties": {
+     "stats": {
+      "$ref": "#/components/schemas/CohortStats"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CohortRow"
+      },
+      "type": "array",
+      "title": "Rows"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/CohortGap"
+      },
+      "type": "array",
+      "title": "Gaps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stats",
+     "rows",
+     "gaps"
+    ],
+    "title": "CohortOut"
+   },
+   "CohortRow": {
+    "properties": {
+     "viva_id": {
+      "type": "string",
+      "title": "Viva Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "student_name": {
+      "type": "string",
+      "title": "Student Name"
+     },
+     "repo": {
+      "type": "string",
+      "title": "Repo"
+     },
+     "total_score": {
+      "type": "integer",
+      "title": "Total Score"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "criteria": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Criteria"
+     },
+     "seconds": {
+      "type": "integer",
+      "title": "Seconds"
+     },
+     "completed_at": {
+      "type": "string",
+      "title": "Completed At"
+     },
+     "commit_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit Share"
+     },
+     "ownership_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ownership Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "viva_id",
+     "code",
+     "student_name",
+     "repo",
+     "total_score",
+     "band",
+     "criteria",
+     "seconds",
+     "completed_at",
+     "commit_share",
+     "ownership_note"
+    ],
+    "title": "CohortRow"
+   },
+   "CohortStats": {
+    "properties": {
+     "completed": {
+      "type": "integer",
+      "title": "Completed"
+     },
+     "median_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Score"
+     },
+     "viva_ready_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Viva Ready Pct"
+     },
+     "median_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "completed",
+     "median_score",
+     "viva_ready_pct",
+     "median_seconds"
+    ],
+    "title": "CohortStats"
+   },
+   "CoveredOut": {
+    "properties": {
+     "key_point_id": {
+      "type": "string",
+      "title": "Key Point Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "covered": {
+      "type": "boolean",
+      "title": "Covered"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key_point_id",
+     "text",
+     "covered"
+    ],
+    "title": "CoveredOut"
+   },
+   "CreateVivaIn": {
+    "properties": {
+     "repo_url": {
+      "type": "string",
+      "title": "Repo Url"
+     },
+     "github_username": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 39
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Github Username"
+     },
+     "report_document_id": {
+      "type": "string",
+      "title": "Report Document Id"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "exam",
+       "practice"
+      ],
+      "title": "Mode",
+      "default": "exam"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hinglish"
+      ],
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "required": [
+     "repo_url",
+     "report_document_id"
+    ],
+    "title": "CreateVivaIn"
+   },
+   "DemoIn": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "student",
+       "instructor"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role"
+    ],
+    "title": "DemoIn"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "JobStarted": {
+    "properties": {
+     "viva_id": {
+      "type": "string",
+      "title": "Viva Id"
+     },
+     "job_id": {
+      "type": "string",
+      "title": "Job Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "viva_id",
+     "job_id"
+    ],
+    "title": "JobStarted"
+   },
+   "KeyPointOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text"
+    ],
+    "title": "KeyPointOut"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "NextOut": {
+    "properties": {
+     "next": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuestionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "clock_seconds_left": {
+      "type": "integer",
+      "title": "Clock Seconds Left"
+     }
+    },
+    "type": "object",
+    "required": [
+     "next",
+     "clock_seconds_left"
+    ],
+    "title": "NextOut"
+   },
+   "QuestionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "ordinal": {
+      "type": "integer",
+      "title": "Ordinal"
+     },
+     "is_follow_up": {
+      "type": "boolean",
+      "title": "Is Follow Up"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "design",
+       "walkthrough",
+       "tradeoff",
+       "failure"
+      ],
+      "title": "Category"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "audio_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Audio Url"
+     },
+     "source": {
+      "$ref": "#/components/schemas/SourceOut"
+     },
+     "hint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hint"
+     },
+     "hint_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hint Code"
+     },
+     "hint_language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hint Language"
+     },
+     "clock_seconds_left": {
+      "type": "integer",
+      "title": "Clock Seconds Left"
+     },
+     "key_points": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/KeyPointOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "ordinal",
+     "is_follow_up",
+     "category",
+     "text",
+     "audio_url",
+     "source",
+     "clock_seconds_left"
+    ],
+    "title": "QuestionOut"
+   },
+   "QuestionReport": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "ordinal": {
+      "type": "integer",
+      "title": "Ordinal"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "design",
+       "walkthrough",
+       "tradeoff",
+       "failure"
+      ],
+      "title": "Category"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "source": {
+      "$ref": "#/components/schemas/SourceOut"
+     },
+     "source_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Code"
+     },
+     "source_language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Language"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "answer_audio_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Audio Url"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
+     "typed": {
+      "type": "boolean",
+      "title": "Typed"
+     },
+     "covered": {
+      "items": {
+       "$ref": "#/components/schemas/CoveredOut"
+      },
+      "type": "array",
+      "title": "Covered"
+     },
+     "missed": {
+      "items": {
+       "$ref": "#/components/schemas/CoveredOut"
+      },
+      "type": "array",
+      "title": "Missed"
+     },
+     "classification": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Classification"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "feedback": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feedback"
+     },
+     "follow_up": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuestionReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mentioned": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Mentioned",
+      "default": []
+     },
+     "mentioned_lines": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Mentioned Lines",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "ordinal",
+     "category",
+     "text",
+     "source",
+     "status",
+     "answer_audio_url",
+     "transcript",
+     "typed",
+     "covered",
+     "missed",
+     "classification",
+     "score",
+     "feedback"
+    ],
+    "title": "QuestionReport"
+   },
+   "QuickVivaIn": {
+    "properties": {
+     "repo_url": {
+      "type": "string",
+      "title": "Repo Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "repo_url"
+    ],
+    "title": "QuickVivaIn"
+   },
+   "RepoPreviewOut": {
+    "properties": {
+     "owner": {
+      "type": "string",
+      "title": "Owner"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "stars": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stars"
+     },
+     "default_branch": {
+      "type": "string",
+      "title": "Default Branch"
+     },
+     "languages": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Languages"
+     }
+    },
+    "type": "object",
+    "required": [
+     "owner",
+     "name",
+     "default_branch",
+     "languages"
+    ],
+    "title": "RepoPreviewOut"
+   },
+   "ReportInfoOut": {
+    "properties": {
+     "page_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page Count"
+     },
+     "sections": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     }
+    },
+    "type": "object",
+    "required": [
+     "page_count",
+     "sections",
+     "filename"
+    ],
+    "title": "ReportInfoOut"
+   },
+   "ReportOut": {
+    "properties": {
+     "viva": {
+      "$ref": "#/components/schemas/VivaSummary"
+     },
+     "total_score": {
+      "type": "integer",
+      "title": "Total Score"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "criterion_scores": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Criterion Scores"
+     },
+     "criterion_reasons": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Criterion Reasons"
+     },
+     "questions": {
+      "items": {
+       "$ref": "#/components/schemas/QuestionReport"
+      },
+      "type": "array",
+      "title": "Questions"
+     },
+     "revision_items": {
+      "items": {
+       "$ref": "#/components/schemas/RevisionItem"
+      },
+      "type": "array",
+      "title": "Revision Items"
+     },
+     "duration_seconds": {
+      "type": "integer",
+      "title": "Duration Seconds"
+     },
+     "repo": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Repo"
+     },
+     "ownership_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ownership Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "viva",
+     "total_score",
+     "band",
+     "criterion_scores",
+     "criterion_reasons",
+     "questions",
+     "revision_items",
+     "duration_seconds",
+     "repo"
+    ],
+    "title": "ReportOut"
+   },
+   "RetakeIn": {
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "exam",
+       "practice"
+      ],
+      "title": "Mode",
+      "default": "practice"
+     }
+    },
+    "type": "object",
+    "title": "RetakeIn"
+   },
+   "RevisionItem": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Path"
+     },
+     "start": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "why",
+     "url",
+     "path",
+     "start",
+     "end",
+     "label"
+    ],
+    "title": "RevisionItem"
+   },
+   "SnapshotOut": {
+    "properties": {
+     "files_read": {
+      "type": "integer",
+      "title": "Files Read"
+     },
+     "bytes_read": {
+      "type": "integer",
+      "title": "Bytes Read"
+     },
+     "languages": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Languages"
+     },
+     "commit_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Commit Count"
+     },
+     "contributors": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Contributors"
+     },
+     "commit_sha": {
+      "type": "string",
+      "title": "Commit Sha"
+     },
+     "default_branch": {
+      "type": "string",
+      "title": "Default Branch"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "files": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "student_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Student Share"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files_read",
+     "bytes_read",
+     "languages",
+     "commit_count",
+     "contributors",
+     "commit_sha",
+     "default_branch",
+     "description",
+     "files"
+    ],
+    "title": "SnapshotOut"
+   },
+   "SourceOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "code",
+       "report"
+      ],
+      "title": "Kind"
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Path"
+     },
+     "start": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "label"
+    ],
+    "title": "SourceOut"
+   },
+   "StartOut": {
+    "properties": {
+     "clock_seconds_left": {
+      "type": "integer",
+      "title": "Clock Seconds Left"
+     },
+     "question": {
+      "$ref": "#/components/schemas/QuestionOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "clock_seconds_left",
+     "question"
+    ],
+    "title": "StartOut"
+   },
+   "TickIn": {
+    "properties": {
+     "seconds_used": {
+      "type": "integer",
+      "title": "Seconds Used",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "title": "TickIn"
+   },
+   "TickOut": {
+    "properties": {
+     "clock_seconds_left": {
+      "type": "integer",
+      "title": "Clock Seconds Left"
+     }
+    },
+    "type": "object",
+    "required": [
+     "clock_seconds_left"
+    ],
+    "title": "TickOut"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "locale": {
+      "type": "string",
+      "title": "Locale"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "name",
+     "role",
+     "locale"
+    ],
+    "title": "UserOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VivaDetail": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "repo_url": {
+      "type": "string",
+      "title": "Repo Url"
+     },
+     "owner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "student_name": {
+      "type": "string",
+      "title": "Student Name"
+     },
+     "total_score": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Score"
+     },
+     "band": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Band"
+     },
+     "is_quick": {
+      "type": "boolean",
+      "title": "Is Quick"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "snapshot": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SnapshotOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReportInfoOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "questions": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/QuestionOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Questions"
+     },
+     "question_count": {
+      "type": "integer",
+      "title": "Question Count"
+     },
+     "last_job_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Job Id"
+     },
+     "error_message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error Message"
+     },
+     "clock_seconds_left": {
+      "type": "integer",
+      "title": "Clock Seconds Left"
+     },
+     "current_question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuestionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "mode",
+     "status",
+     "repo_url",
+     "owner",
+     "name",
+     "student_name",
+     "total_score",
+     "band",
+     "is_quick",
+     "created_at",
+     "snapshot",
+     "report",
+     "questions",
+     "question_count",
+     "last_job_id",
+     "error_message",
+     "clock_seconds_left"
+    ],
+    "title": "VivaDetail"
+   },
+   "VivaSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "repo_url": {
+      "type": "string",
+      "title": "Repo Url"
+     },
+     "owner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "student_name": {
+      "type": "string",
+      "title": "Student Name"
+     },
+     "total_score": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Score"
+     },
+     "band": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Band"
+     },
+     "is_quick": {
+      "type": "boolean",
+      "title": "Is Quick"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "mode",
+     "status",
+     "repo_url",
+     "owner",
+     "name",
+     "student_name",
+     "total_score",
+     "band",
+     "is_quick",
+     "created_at"
+    ],
+    "title": "VivaSummary"
+   }
+  }
+ }
+}

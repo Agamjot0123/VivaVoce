@@ -1,0 +1,242 @@
+{
+ "task": "plan_questions",
+ "version": "1",
+ "provider": "hand-written",
+ "model": "seed",
+ "output": {
+  "questions": [
+   {
+    "category": "design",
+    "source_id": "P10",
+    "text": "Why does assign_token lock the latest token row instead of using a Redis counter?",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "SELECT FOR UPDATE locks the counter's latest token row so concurrent orders are serialised",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "Token and order are inserted in one transaction, so both exist or neither",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "A Redis counter could drift from the database if the order insert failed",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Look at the query in assign_token and where the transaction commits."
+   },
+   {
+    "category": "walkthrough",
+    "source_id": "P07",
+    "text": "Walk me through what Board.tsx does when the SSE connection drops.",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "onerror marks the board as disconnected and shows Reconnecting",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "EventSource reconnects automatically, using the server's retry of 3000 ms",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "onopen calls refresh to refetch current tokens missed while disconnected",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k4",
+      "text": "The effect cleanup closes the EventSource when the page unmounts",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Follow the EventSource handlers inside the useEffect."
+   },
+   {
+    "category": "tradeoff",
+    "source_id": "R03",
+    "text": "Why did you choose Server-Sent Events rather than WebSockets for the token board?",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "The board only receives updates and never sends data back",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "EventSource reconnects automatically after a network drop",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "SSE is plain HTTP and passes through the college proxy",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k4",
+      "text": "Cost: SSE is one-directional and text-only",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Re-read section 3.1 of your report."
+   },
+   {
+    "category": "failure",
+    "source_id": "P13",
+    "text": "What does estimate_wait return for a counter where only 2 orders have been served so far?",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "It averages only the 2 available service times instead of 20",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "It multiplies the average by the number of tokens still waiting",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "With so few samples one slow order distorts the estimate",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Trace estimate_wait when recent_service_times returns two values."
+   },
+   {
+    "category": "design",
+    "source_id": "R02",
+    "text": "Why can students place an order without logging in, and what stops abuse?",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "Ordering must be fast, without an account, password or app install",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "A phone number plus a one-time password identifies the student",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "A limit of three open orders per phone number prevents fake orders",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Your problem statement explains both constraints."
+   },
+   {
+    "category": "walkthrough",
+    "source_id": "P01",
+    "text": "Walk me through how POST /orders handles a request, including the check in limits.py.",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "verify_otp checks the one-time password first",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "check_order_limit counts open orders for the phone and returns 429 at three",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "order_total prices the lines and rejects unavailable items with 422",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k4",
+      "text": "assign_token gives the token in the same transaction before commit",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Read place_order top to bottom."
+   },
+   {
+    "category": "tradeoff",
+    "source_id": "P21",
+    "text": "What did you give up by averaging only the last 20 service times in recent_service_times?",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "A short window reacts quickly to changes like a slow cook or a rush",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "Older history is ignored, so the estimate is noisier",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "At opening time there are fewer than 20 samples, so it is unreliable",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k4",
+      "text": "Each call queries the database for the latest served tokens",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Think about what the window parameter includes and excludes."
+   },
+   {
+    "category": "failure",
+    "source_id": "P11",
+    "text": "What happens to an open token board if Redis restarts while token_events is streaming?",
+    "key_points": [
+     {
+      "id": "k1",
+      "text": "The pub/sub subscription drops and the generator ends, closing the stream",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k2",
+      "text": "The browser's EventSource reconnects and subscribes again",
+      "weight": 1,
+      "open": false
+     },
+     {
+      "id": "k3",
+      "text": "Tokens served during the gap are lost until the board refetches",
+      "weight": 1,
+      "open": false
+     }
+    ],
+    "hint": "Read the docstring of token_events and the Board page's onopen handler."
+   }
+  ]
+ }
+}

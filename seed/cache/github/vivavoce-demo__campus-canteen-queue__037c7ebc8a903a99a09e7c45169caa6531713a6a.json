@@ -1,0 +1,540 @@
+{
+ "owner": "vivavoce-demo",
+ "name": "campus-canteen-queue",
+ "default_branch": "main",
+ "commit_sha": "037c7ebc8a903a99a09e7c45169caa6531713a6a",
+ "description": "Order from your phone, get a token, watch the live board \u2014 no canteen line.",
+ "stars": 0,
+ "languages": {
+  "Python": 14589,
+  "TypeScript": 6519
+ },
+ "commit_count": 30,
+ "contributors": [
+  {
+   "login": "arjun-mehta-demo",
+   "commits": 12
+  },
+  {
+   "login": "teammate-1",
+   "commits": 10
+  },
+  {
+   "login": "teammate-2",
+   "commits": 8
+  }
+ ],
+ "files": [
+  {
+   "path": "README.md",
+   "language": "Markdown",
+   "bytes": 1310,
+   "line_count": 25,
+   "content": "# campus-canteen-queue\n\nStudents at Sample Institute of Technology lose 15\u201320 minutes of every lunch break standing in the canteen\nline. **campus-canteen-queue** lets them order from their phone, get a token number, and watch a live token\nboard instead of queueing.\n\n## Features\n- Order from the menu without creating an account (phone number + OTP).\n- Each counter issues sequential token numbers; no two orders ever get the same token.\n- A live token board shows the token being served at every counter (Server-Sent Events).\n- Staff log in and press \"Serve next\".\n- An estimated wait time per counter, based on recent service times.\n- Abuse control: at most 3 open orders per phone number.\n\n## Architecture\nA FastAPI backend with PostgreSQL (SQLAlchemy) stores counters, menu items, orders and tokens. Token\nassignment happens inside a database transaction that locks the counter's latest token row with\n`SELECT ... FOR UPDATE`, so concurrent orders are serialised. When a token is served the backend publishes\nan event on Redis pub/sub; every API instance forwards it to connected browsers over Server-Sent Events.\nThe React frontend has three pages: Order, Board and Staff.\n\n## Run it\n    docker compose up -d\n    cd backend && uvicorn app.main:app --reload\n    cd frontend && npm install && npm run dev\n",
+   "symbols": [],
+   "priority": 0
+  },
+  {
+   "path": "backend/app/queue/service.py",
+   "language": "Python",
+   "bytes": 2127,
+   "line_count": 65,
+   "content": "from datetime import datetime\n\nfrom sqlalchemy import select\nfrom sqlalchemy.orm import Session\n\nfrom app.models import MenuItem, Order, Token\n\n\nclass QueueError(Exception):\n    pass\n\n\ndef order_total(db: Session, lines: list) -> int:\n    \"\"\"Sum the price of every line; unknown or unavailable items are rejected.\"\"\"\n    total = 0\n    for line in lines:\n        item = db.get(MenuItem, line.menu_item_id)\n        if item is None or not item.available:\n            raise QueueError(f\"Item {line.menu_item_id} is not available\")\n        total += item.price_paise * line.quantity\n    return total\n\n\ndef assign_token(order: Order, db: Session) -> Token:\n    \"\"\"Give the order the next token number for its counter.\n\n    The last token row for the counter is locked with SELECT ... FOR UPDATE, so two\n    orders placed at the same moment are serialised and can never get the same number.\n    The token is inserted in the same transaction as the order.\n    \"\"\"\n    last = db.execute(\n        select(Token)\n        .where(Token.counter_id == order.counter_id)\n        .order_by(Token.number.desc())\n        .limit(1)\n        .with_for_update()\n    ).scalar_one_or_none()\n    number = 1 if last is None else last.number + 1\n    token = Token(counter_id=order.counter_id, order_id=order.id, number=number)\n    db.add(token)\n    db.flush()\n    return token\n\n\ndef serve_token(token_id: int, db: Session) -> Token:\n    \"\"\"Mark a token as served and close its order; serving twice is an error.\"\"\"\n    token = db.get(Token, token_id)\n    if token is None:\n        raise QueueError(\"Unknown token\")\n    if token.served_at is not None:\n        raise QueueError(\"Token already served\")\n    token.served_at = datetime.utcnow()\n    token.order.status = \"served\"\n    db.commit()\n    return token\n\n\ndef current_token(counter_id: int, db: Session) -> Token | None:\n    \"\"\"The most recently served token at a counter, shown on the board.\"\"\"\n    return db.execute(\n        select(Token)\n        .where(Token.counter_id == counter_id, Token.served_at.is_not(None))\n        .order_by(Token.served_at.desc())\n        .limit(1)\n    ).scalar_one_or_none()\n",
+   "symbols": [
+    {
+     "kind": "class",
+     "name": "QueueError",
+     "start": 9,
+     "end": 10
+    },
+    {
+     "kind": "function",
+     "name": "order_total",
+     "start": 13,
+     "end": 21
+    },
+    {
+     "kind": "function",
+     "name": "assign_token",
+     "start": 24,
+     "end": 42
+    },
+    {
+     "kind": "function",
+     "name": "serve_token",
+     "start": 45,
+     "end": 55
+    },
+    {
+     "kind": "function",
+     "name": "current_token",
+     "start": 58,
+     "end": 65
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/auth.py",
+   "language": "Python",
+   "bytes": 1918,
+   "line_count": 51,
+   "content": "from datetime import datetime, timedelta, timezone\n\nimport jwt\nfrom fastapi import APIRouter, Depends, HTTPException\nfrom fastapi.security import HTTPAuthorizationCredentials, HTTPBearer\nfrom pydantic import BaseModel\n\nfrom app.config import JWT_SECRET, JWT_TTL_MINUTES\n\nrouter = APIRouter()\nbearer = HTTPBearer(auto_error=False)\nSTAFF = {\"counter1\": \"staff-pass-1\", \"counter2\": \"staff-pass-2\"}   # demo only\n\n\nclass StaffLogin(BaseModel):\n    username: str\n    password: str\n\n\ndef verify_otp(phone: str, otp: str) -> None:\n    \"\"\"Students order without an account: a phone number plus a one-time code.\n\n    The OTP service is mocked for the demo and accepts 123456.\n    \"\"\"\n    if otp != \"123456\":\n        raise HTTPException(status_code=401, detail=\"Wrong OTP\")\n\n\n@router.post(\"/staff/login\")\ndef staff_login(body: StaffLogin):\n    if STAFF.get(body.username) != body.password:\n        raise HTTPException(status_code=401, detail=\"Wrong username or password\")\n    now = datetime.now(timezone.utc)\n    claims = {\"sub\": body.username, \"role\": \"staff\", \"iat\": now,\n              \"exp\": now + timedelta(minutes=JWT_TTL_MINUTES)}\n    return {\"access_token\": jwt.encode(claims, JWT_SECRET, algorithm=\"HS256\")}\n\n\ndef require_staff(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:\n    \"\"\"Staff endpoints need a valid, unexpired JWT; expiry ends the shift's session.\"\"\"\n    if creds is None:\n        raise HTTPException(status_code=401, detail=\"Login required\")\n    try:\n        claims = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[\"HS256\"])\n    except jwt.ExpiredSignatureError as e:\n        raise HTTPException(status_code=401, detail=\"Session expired\") from e\n    except jwt.PyJWTError as e:\n        raise HTTPException(status_code=401, detail=\"Invalid token\") from e\n    if claims.get(\"role\") != \"staff\":\n        raise HTTPException(status_code=403, detail=\"Staff only\")\n    return claims\n",
+   "symbols": [
+    {
+     "kind": "class",
+     "name": "StaffLogin",
+     "start": 15,
+     "end": 17
+    },
+    {
+     "kind": "function",
+     "name": "verify_otp",
+     "start": 20,
+     "end": 26
+    },
+    {
+     "kind": "route",
+     "name": "/staff/login",
+     "start": 29,
+     "end": 36,
+     "function": "staff_login"
+    },
+    {
+     "kind": "function",
+     "name": "require_staff",
+     "start": 39,
+     "end": 51
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/models.py",
+   "language": "Python",
+   "bytes": 1891,
+   "line_count": 45,
+   "content": "from datetime import datetime\n\nfrom sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint\nfrom sqlalchemy.orm import Mapped, mapped_column, relationship\n\nfrom app.db import Base\n\n\nclass Counter(Base):\n    __tablename__ = \"counters\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(40))\n    is_open: Mapped[bool] = mapped_column(default=True)\n\n\nclass MenuItem(Base):\n    __tablename__ = \"menu_items\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    counter_id: Mapped[int] = mapped_column(ForeignKey(\"counters.id\"))\n    name: Mapped[str] = mapped_column(String(80))\n    price_paise: Mapped[int] = mapped_column(Integer)\n    available: Mapped[bool] = mapped_column(default=True)\n\n\nclass Order(Base):\n    __tablename__ = \"orders\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    counter_id: Mapped[int] = mapped_column(ForeignKey(\"counters.id\"))\n    phone: Mapped[str] = mapped_column(String(15), index=True)\n    total_paise: Mapped[int] = mapped_column(Integer)\n    status: Mapped[str] = mapped_column(String(12), default=\"open\")   # open | served | cancelled\n    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)\n    token: Mapped[\"Token\"] = relationship(back_populates=\"order\")\n\n\nclass Token(Base):\n    __tablename__ = \"tokens\"\n    __table_args__ = (UniqueConstraint(\"counter_id\", \"number\"),)\n    id: Mapped[int] = mapped_column(primary_key=True)\n    counter_id: Mapped[int] = mapped_column(ForeignKey(\"counters.id\"), index=True)\n    order_id: Mapped[int] = mapped_column(ForeignKey(\"orders.id\"))\n    number: Mapped[int] = mapped_column(Integer)\n    issued_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)\n    served_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)\n    order: Mapped[Order] = relationship(back_populates=\"token\")\n",
+   "symbols": [
+    {
+     "kind": "class",
+     "name": "Counter",
+     "start": 9,
+     "end": 13
+    },
+    {
+     "kind": "class",
+     "name": "MenuItem",
+     "start": 16,
+     "end": 22
+    },
+    {
+     "kind": "class",
+     "name": "Order",
+     "start": 25,
+     "end": 33
+    },
+    {
+     "kind": "class",
+     "name": "Token",
+     "start": 36,
+     "end": 45
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "frontend/src/pages/Staff.tsx",
+   "language": "TypeScript",
+   "bytes": 1365,
+   "line_count": 43,
+   "content": "import { useState } from 'react'\nimport { serveToken } from '../api'\n\nexport default function Staff() {\n  const [jwt, setJwt] = useState(localStorage.getItem('staffJwt') ?? '')\n  const [tokenId, setTokenId] = useState('')\n  const [message, setMessage] = useState<string | null>(null)\n\n  const login = async (username: string, password: string) => {\n    const res = await fetch('/staff/login', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ username, password }),\n    })\n    if (!res.ok) return setMessage('Login failed')\n    const { access_token } = await res.json()\n    localStorage.setItem('staffJwt', access_token)\n    setJwt(access_token)\n  }\n\n  const serveNext = async () => {\n    try {\n      const out = await serveToken(Number(tokenId), jwt)\n      setMessage(`Served token ${out.number}`)\n    } catch (e) {\n      const text = (e as Error).message\n      if (text === 'Session expired') setJwt('')\n      setMessage(text)\n    }\n  }\n\n  if (!jwt) {\n    return <button onClick={() => login('counter1', 'staff-pass-1')}>Log in as counter 1</button>\n  }\n  return (\n    <main>\n      <h1>Staff</h1>\n      <input value={tokenId} onChange={(e) => setTokenId(e.target.value)} placeholder=\"Token id\" />\n      <button onClick={serveNext}>Serve next</button>\n      {message && <p>{message}</p>}\n    </main>\n  )\n}\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "Staff",
+     "start": 4,
+     "end": 43
+    },
+    {
+     "kind": "function",
+     "name": "login",
+     "start": 9,
+     "end": 19
+    },
+    {
+     "kind": "function",
+     "name": "serveNext",
+     "start": 21,
+     "end": 30
+    },
+    {
+     "kind": "function",
+     "name": "text",
+     "start": 26,
+     "end": 26
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/queue/routes.py",
+   "language": "Python",
+   "bytes": 1925,
+   "line_count": 49,
+   "content": "from fastapi import APIRouter, Depends, HTTPException\nfrom sqlalchemy.orm import Session\n\nfrom app.auth import require_staff, verify_otp\nfrom app.db import get_db\nfrom app.eta import estimate_wait\nfrom app.limits import check_order_limit\nfrom app.models import Order\nfrom app.queue.service import QueueError, assign_token, current_token, order_total, serve_token\nfrom app.realtime import publish_token_served\nfrom app.schemas import OrderIn, TokenOut\n\nrouter = APIRouter()\n\n\n@router.post(\"/orders\", response_model=TokenOut, status_code=201)\ndef place_order(body: OrderIn, db: Session = Depends(get_db)):\n    verify_otp(body.phone, body.otp)\n    check_order_limit(body.phone, db)\n    try:\n        total = order_total(db, body.lines)\n    except QueueError as e:\n        raise HTTPException(status_code=422, detail=str(e)) from e\n    order = Order(counter_id=body.counter_id, phone=body.phone, total_paise=total)\n    db.add(order)\n    db.flush()\n    token = assign_token(order, db)\n    db.commit()\n    return TokenOut(token_id=token.id, number=token.number, counter_id=token.counter_id,\n                    eta_minutes=estimate_wait(body.counter_id, db))\n\n\n@router.get(\"/tokens/{counter_id}/current\")\ndef get_current_token(counter_id: int, db: Session = Depends(get_db)):\n    token = current_token(counter_id, db)\n    if token is None:\n        return {\"counter_id\": counter_id, \"number\": None}\n    return {\"counter_id\": counter_id, \"number\": token.number,\n            \"served_at\": token.served_at.isoformat()}\n\n\n@router.post(\"/tokens/{token_id}/serve\")\ndef serve(token_id: int, db: Session = Depends(get_db), staff=Depends(require_staff)):\n    try:\n        token = serve_token(token_id, db)\n    except QueueError as e:\n        raise HTTPException(status_code=409, detail=str(e)) from e\n    publish_token_served(token.counter_id, token.number)\n    return {\"token_id\": token.id, \"number\": token.number, \"served_by\": staff[\"sub\"]}\n",
+   "symbols": [
+    {
+     "kind": "route",
+     "name": "/orders",
+     "start": 16,
+     "end": 30,
+     "function": "place_order"
+    },
+    {
+     "kind": "route",
+     "name": "/tokens/{counter_id}/current",
+     "start": 33,
+     "end": 39,
+     "function": "get_current_token"
+    },
+    {
+     "kind": "route",
+     "name": "/tokens/{token_id}/serve",
+     "start": 42,
+     "end": 49,
+     "function": "serve"
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "frontend/src/pages/Order.tsx",
+   "language": "TypeScript",
+   "bytes": 1711,
+   "line_count": 52,
+   "content": "import { useState } from 'react'\nimport { placeOrder, TokenOut } from '../api'\n\nconst MENU = [\n  { id: 1, name: 'Masala dosa', price: 6000 },\n  { id: 2, name: 'Veg thali', price: 9000 },\n  { id: 3, name: 'Filter coffee', price: 2000 },\n]\n\nexport default function Order() {\n  const [cart, setCart] = useState<Record<number, number>>({})\n  const [phone, setPhone] = useState('')\n  const [otp, setOtp] = useState('')\n  const [token, setToken] = useState<TokenOut | null>(null)\n  const [error, setError] = useState<string | null>(null)\n\n  const add = (id: number) => setCart((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }))\n\n  const submit = async () => {\n    setError(null)\n    try {\n      const lines = Object.entries(cart).map(([id, quantity]) => ({ menu_item_id: Number(id), quantity }))\n      setToken(await placeOrder({ counter_id: 1, phone, otp, lines }))\n      setCart({})\n    } catch (e) {\n      setError((e as Error).message)\n    }\n  }\n\n  if (token) {\n    return (\n      <main>\n        <h1>Your token: {token.number}</h1>\n        <p>{token.eta_minutes === null ? 'Estimating wait\u2026' : `About ${token.eta_minutes} min`}</p>\n      </main>\n    )\n  }\n  return (\n    <main>\n      <h1>Order</h1>\n      {MENU.map((m) => (\n        <button key={m.id} onClick={() => add(m.id)}>\n          {m.name} \u2014 \u20b9{m.price / 100} {cart[m.id] ? `\u00d7 ${cart[m.id]}` : ''}\n        </button>\n      ))}\n      <input placeholder=\"Phone\" value={phone} onChange={(e) => setPhone(e.target.value)} />\n      <input placeholder=\"OTP\" value={otp} onChange={(e) => setOtp(e.target.value)} />\n      <button onClick={submit} disabled={!Object.keys(cart).length}>Place order</button>\n      {error && <p role=\"alert\">{error}</p>}\n    </main>\n  )\n}\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "Order",
+     "start": 10,
+     "end": 52
+    },
+    {
+     "kind": "function",
+     "name": "add",
+     "start": 17,
+     "end": 17
+    },
+    {
+     "kind": "function",
+     "name": "submit",
+     "start": 19,
+     "end": 28
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/realtime.py",
+   "language": "Python",
+   "bytes": 1485,
+   "line_count": 44,
+   "content": "import json\nfrom collections.abc import AsyncIterator\n\nimport redis\nimport redis.asyncio as aioredis\nfrom fastapi import APIRouter\nfrom fastapi.responses import StreamingResponse\n\nfrom app.config import REDIS_URL\n\nrouter = APIRouter()\n_sync = redis.Redis.from_url(REDIS_URL)\nCHANNEL = \"tokens\"\n\n\ndef publish_token_served(counter_id: int, number: int) -> None:\n    \"\"\"Publish on Redis so every API instance can push the update to its own SSE clients.\"\"\"\n    _sync.publish(CHANNEL, json.dumps({\"counter_id\": counter_id, \"number\": number}))\n\n\nasync def token_events() -> AsyncIterator[str]:\n    \"\"\"Forward Redis pub/sub messages to one browser as Server-Sent Events.\n\n    If Redis restarts, this subscription is dropped and the generator ends; the browser's\n    EventSource then reconnects. Messages published while it was disconnected are lost, which\n    is why the board also polls /tokens/{id}/current when it reconnects.\n    \"\"\"\n    client = aioredis.from_url(REDIS_URL)\n    pubsub = client.pubsub()\n    await pubsub.subscribe(CHANNEL)\n    try:\n        yield \"retry: 3000\\n\\n\"\n        async for message in pubsub.listen():\n            if message[\"type\"] != \"message\":\n                continue\n            yield f\"event: token\\ndata: {message['data'].decode()}\\n\\n\"\n    finally:\n        await pubsub.unsubscribe(CHANNEL)\n        await client.aclose()\n\n\n@router.get(\"/board/stream\")\nasync def board_stream():\n    return StreamingResponse(token_events(), media_type=\"text/event-stream\")\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "publish_token_served",
+     "start": 16,
+     "end": 18
+    },
+    {
+     "kind": "function",
+     "name": "token_events",
+     "start": 21,
+     "end": 39
+    },
+    {
+     "kind": "route",
+     "name": "/board/stream",
+     "start": 42,
+     "end": 44,
+     "function": "board_stream"
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "frontend/src/api.ts",
+   "language": "TypeScript",
+   "bytes": 1224,
+   "line_count": 35,
+   "content": "const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'\n\nexport type TokenOut = { token_id: number; number: number; counter_id: number; eta_minutes: number | null }\n\nexport async function placeOrder(body: {\n  counter_id: number\n  phone: string\n  otp: string\n  lines: { menu_item_id: number; quantity: number }[]\n}): Promise<TokenOut> {\n  const res = await fetch(`${BASE}/orders`, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify(body),\n  })\n  if (res.status === 429) throw new Error('You already have 3 open orders')\n  if (!res.ok) throw new Error((await res.json()).detail ?? 'Order failed')\n  return res.json()\n}\n\nexport const currentToken = async (counterId: number) => {\n  const res = await fetch(`${BASE}/tokens/${counterId}/current`)\n  return res.json() as Promise<{ counter_id: number; number: number | null }>\n}\n\nexport const serveToken = async (tokenId: number, jwt: string) => {\n  const res = await fetch(`${BASE}/tokens/${tokenId}/serve`, {\n    method: 'POST',\n    headers: { Authorization: `Bearer ${jwt}` },\n  })\n  if (!res.ok) throw new Error((await res.json()).detail)\n  return res.json()\n}\n\nexport const boardStreamUrl = `${BASE}/board/stream`\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "placeOrder",
+     "start": 5,
+     "end": 19
+    },
+    {
+     "kind": "function",
+     "name": "currentToken",
+     "start": 21,
+     "end": 24
+    },
+    {
+     "kind": "function",
+     "name": "serveToken",
+     "start": 26,
+     "end": 33
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/schemas.py",
+   "language": "Python",
+   "bytes": 436,
+   "line_count": 20,
+   "content": "from pydantic import BaseModel, Field\n\n\nclass OrderLine(BaseModel):\n    menu_item_id: int\n    quantity: int = Field(ge=1, le=10)\n\n\nclass OrderIn(BaseModel):\n    counter_id: int\n    phone: str = Field(pattern=r\"^[6-9]\\d{9}$\")\n    otp: str = Field(min_length=6, max_length=6)\n    lines: list[OrderLine] = Field(min_length=1)\n\n\nclass TokenOut(BaseModel):\n    token_id: int\n    number: int\n    counter_id: int\n    eta_minutes: float | None\n",
+   "symbols": [
+    {
+     "kind": "class",
+     "name": "OrderLine",
+     "start": 4,
+     "end": 6
+    },
+    {
+     "kind": "class",
+     "name": "OrderIn",
+     "start": 9,
+     "end": 13
+    },
+    {
+     "kind": "class",
+     "name": "TokenOut",
+     "start": 16,
+     "end": 20
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "frontend/src/pages/Board.tsx",
+   "language": "TypeScript",
+   "bytes": 1404,
+   "line_count": 46,
+   "content": "import { useEffect, useState } from 'react'\nimport { boardStreamUrl, currentToken } from '../api'\n\nconst COUNTERS = [1, 2]\n\nexport default function Board() {\n  const [tokens, setTokens] = useState<Record<number, number | null>>({})\n  const [connected, setConnected] = useState(false)\n\n  const refresh = async () => {\n    const rows = await Promise.all(COUNTERS.map((c) => currentToken(c)))\n    setTokens(Object.fromEntries(rows.map((r) => [r.counter_id, r.number])))\n  }\n\n  useEffect(() => {\n    refresh()\n    const source = new EventSource(boardStreamUrl)\n    source.onopen = () => {\n      setConnected(true)\n      // After a dropped connection we may have missed events: fetch the current state again.\n      refresh()\n    }\n    source.addEventListener('token', (e) => {\n      const { counter_id, number } = JSON.parse((e as MessageEvent).data)\n      setTokens((t) => ({ ...t, [counter_id]: number }))\n    })\n    source.onerror = () => {\n      // EventSource reconnects on its own (server sent retry: 3000); just show the state.\n      setConnected(false)\n    }\n    return () => source.close()\n  }, [])\n\n  return (\n    <main>\n      <h1>Now serving</h1>\n      {!connected && <p className=\"warn\">Reconnecting\u2026</p>}\n      {COUNTERS.map((c) => (\n        <section key={c}>\n          <h2>Counter {c}</h2>\n          <p className=\"token\">{tokens[c] ?? '\u2014'}</p>\n        </section>\n      ))}\n    </main>\n  )\n}\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "Board",
+     "start": 6,
+     "end": 46
+    },
+    {
+     "kind": "function",
+     "name": "refresh",
+     "start": 10,
+     "end": 13
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/eta.py",
+   "language": "Python",
+   "bytes": 1313,
+   "line_count": 33,
+   "content": "from sqlalchemy import select\nfrom sqlalchemy.orm import Session\n\nfrom app.config import ETA_WINDOW\nfrom app.models import Token\n\n\ndef recent_service_times(counter_id: int, db: Session, window: int = ETA_WINDOW) -> list[float]:\n    \"\"\"Seconds between issue and service for the last `window` served tokens.\"\"\"\n    rows = db.execute(\n        select(Token.issued_at, Token.served_at)\n        .where(Token.counter_id == counter_id, Token.served_at.is_not(None))\n        .order_by(Token.served_at.desc())\n        .limit(window)\n    ).all()\n    return [(served - issued).total_seconds() for issued, served in rows]\n\n\ndef estimate_wait(counter_id: int, db: Session) -> float | None:\n    \"\"\"Estimated minutes until a new order is served at this counter.\n\n    Moving average of the last 20 service times, multiplied by the number of tokens\n    still waiting. Until 20 orders have been served the average uses fewer samples,\n    and with no served orders at all it returns None (shown as \"estimating\u2026\").\n    \"\"\"\n    times = recent_service_times(counter_id, db)\n    if not times:\n        return None\n    average = sum(times) / len(times)\n    waiting = db.execute(\n        select(Token).where(Token.counter_id == counter_id, Token.served_at.is_(None))\n    ).scalars().all()\n    return round(average * len(waiting) / 60, 1)\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "recent_service_times",
+     "start": 8,
+     "end": 16
+    },
+    {
+     "kind": "function",
+     "name": "estimate_wait",
+     "start": 19,
+     "end": 33
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/limits.py",
+   "language": "Python",
+   "bytes": 1011,
+   "line_count": 29,
+   "content": "from fastapi import HTTPException\nfrom sqlalchemy import func, select\nfrom sqlalchemy.orm import Session\n\nfrom app.config import MAX_OPEN_ORDERS_PER_PHONE\nfrom app.models import Order\n\n\ndef open_order_count(phone: str, db: Session) -> int:\n    \"\"\"Orders for this phone number that have not been served or cancelled yet.\"\"\"\n    return db.execute(\n        select(func.count())\n        .select_from(Order)\n        .where(Order.phone == phone, Order.status == \"open\")\n    ).scalar_one()\n\n\ndef check_order_limit(phone: str, db: Session) -> None:\n    \"\"\"Abuse control: a phone number may hold at most 3 open orders.\n\n    Without accounts, this is what stops one person flooding a counter with\n    fake orders. The fourth order gets HTTP 429 until one is served.\n    \"\"\"\n    count = open_order_count(phone, db)\n    if count >= MAX_OPEN_ORDERS_PER_PHONE:\n        raise HTTPException(\n            status_code=429,\n            detail=f\"You already have {count} open orders. Collect one before ordering again.\",\n        )\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "open_order_count",
+     "start": 9,
+     "end": 15
+    },
+    {
+     "kind": "function",
+     "name": "check_order_limit",
+     "start": 18,
+     "end": 29
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/main.py",
+   "language": "Python",
+   "bytes": 689,
+   "line_count": 28,
+   "content": "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\nfrom app import auth, realtime\nfrom app.db import Base, engine\nfrom app.queue import routes as queue_routes\n\n\ndef create_app() -> FastAPI:\n    app = FastAPI(title=\"campus-canteen-queue\")\n    app.add_middleware(\n        CORSMiddleware,\n        allow_origins=[\"http://localhost:5173\"],\n        allow_methods=[\"*\"],\n        allow_headers=[\"*\"],\n    )\n    app.include_router(queue_routes.router)\n    app.include_router(realtime.router)\n    app.include_router(auth.router)\n\n    @app.on_event(\"startup\")\n    def create_tables() -> None:\n        Base.metadata.create_all(engine)\n\n    return app\n\n\napp = create_app()\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "create_app",
+     "start": 9,
+     "end": 28
+    },
+    {
+     "kind": "function",
+     "name": "create_tables",
+     "start": 22,
+     "end": 28
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/db.py",
+   "language": "Python",
+   "bytes": 385,
+   "line_count": 19,
+   "content": "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import DeclarativeBase, sessionmaker\n\nfrom app.config import DATABASE_URL\n\nengine = create_engine(DATABASE_URL, pool_pre_ping=True)\nSessionLocal = sessionmaker(bind=engine, autoflush=False)\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()\n",
+   "symbols": [
+    {
+     "kind": "class",
+     "name": "Base",
+     "start": 10,
+     "end": 11
+    },
+    {
+     "kind": "function",
+     "name": "get_db",
+     "start": 14,
+     "end": 19
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "frontend/src/App.tsx",
+   "language": "TypeScript",
+   "bytes": 604,
+   "line_count": 21,
+   "content": "import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'\nimport Board from './pages/Board'\nimport Order from './pages/Order'\nimport Staff from './pages/Staff'\n\nexport default function App() {\n  return (\n    <BrowserRouter>\n      <nav className=\"nav\">\n        <Link to=\"/\">Order</Link>\n        <Link to=\"/board\">Token board</Link>\n        <Link to=\"/staff\">Staff</Link>\n      </nav>\n      <Routes>\n        <Route path=\"/\" element={<Order />} />\n        <Route path=\"/board\" element={<Board />} />\n        <Route path=\"/staff\" element={<Staff />} />\n      </Routes>\n    </BrowserRouter>\n  )\n}\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "App",
+     "start": 6,
+     "end": 21
+    }
+   ],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/config.py",
+   "language": "Python",
+   "bytes": 344,
+   "line_count": 8,
+   "content": "import os\n\nDATABASE_URL = os.getenv(\"DATABASE_URL\", \"postgresql+psycopg://canteen:canteen@localhost:5432/canteen\")\nREDIS_URL = os.getenv(\"REDIS_URL\", \"redis://localhost:6379/0\")\nJWT_SECRET = os.getenv(\"JWT_SECRET\", \"dev-secret-change-me\")\nJWT_TTL_MINUTES = int(os.getenv(\"JWT_TTL_MINUTES\", \"480\"))\nMAX_OPEN_ORDERS_PER_PHONE = 3\nETA_WINDOW = 20\n",
+   "symbols": [],
+   "priority": 2
+  },
+  {
+   "path": "frontend/src/main.tsx",
+   "language": "TypeScript",
+   "bytes": 211,
+   "line_count": 9,
+   "content": "import React from 'react'\nimport ReactDOM from 'react-dom/client'\nimport App from './App'\n\nReactDOM.createRoot(document.getElementById('root')!).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n)\n",
+   "symbols": [],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/__init__.py",
+   "language": "Python",
+   "bytes": 0,
+   "line_count": 0,
+   "content": "",
+   "symbols": [],
+   "priority": 2
+  },
+  {
+   "path": "backend/app/queue/__init__.py",
+   "language": "Python",
+   "bytes": 0,
+   "line_count": 0,
+   "content": "",
+   "symbols": [],
+   "priority": 2
+  },
+  {
+   "path": "backend/tests/test_queue.py",
+   "language": "Python",
+   "bytes": 751,
+   "line_count": 25,
+   "content": "from concurrent.futures import ThreadPoolExecutor\n\nfrom app.db import SessionLocal\nfrom app.models import Order\nfrom app.queue.service import assign_token\n\n\ndef place(counter_id: int) -> int:\n    db = SessionLocal()\n    try:\n        order = Order(counter_id=counter_id, phone=\"9876500000\", total_paise=5000)\n        db.add(order)\n        db.flush()\n        token = assign_token(order, db)\n        db.commit()\n        return token.number\n    finally:\n        db.close()\n\n\ndef test_twenty_concurrent_orders_get_unique_tokens():\n    with ThreadPoolExecutor(max_workers=20) as pool:\n        numbers = list(pool.map(place, [1] * 20))\n    assert sorted(numbers) == list(range(numbers and min(numbers), min(numbers) + 20))\n    assert len(set(numbers)) == 20\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "place",
+     "start": 8,
+     "end": 18
+    },
+    {
+     "kind": "function",
+     "name": "test_twenty_concurrent_orders_get_unique_tokens",
+     "start": 21,
+     "end": 25
+    }
+   ],
+   "priority": 4
+  },
+  {
+   "path": "backend/tests/test_eta.py",
+   "language": "Python",
+   "bytes": 314,
+   "line_count": 10,
+   "content": "from app.eta import estimate_wait\n\n\ndef test_no_served_orders_returns_none(db, counter):\n    assert estimate_wait(counter.id, db) is None\n\n\ndef test_two_served_orders_uses_their_average(db, counter, serve_orders):\n    serve_orders(counter, durations=[60, 120])\n    assert estimate_wait(counter.id, db) is not None\n",
+   "symbols": [
+    {
+     "kind": "function",
+     "name": "test_no_served_orders_returns_none",
+     "start": 4,
+     "end": 5
+    },
+    {
+     "kind": "function",
+     "name": "test_two_served_orders_uses_their_average",
+     "start": 8,
+     "end": 10
+    }
+   ],
+   "priority": 4
+  },
+  {
+   "path": "docs/architecture.md",
+   "language": "Markdown",
+   "bytes": 697,
+   "line_count": 10,
+   "content": "# Architecture notes\n\n- **Tokens:** `assign_token()` locks the last token row for a counter (`SELECT ... FOR UPDATE`) and inserts\n  `last + 1` in the same transaction. We considered a Redis `INCR` counter, but then the token and the order\n  could disagree if the database insert failed after the increment.\n- **Live board:** Server-Sent Events, not WebSockets. The board only receives updates; SSE reconnects\n  automatically and works through the college proxy.\n- **ETA:** moving average of the last 20 service times per counter. With fewer than 20 orders (opening time)\n  the estimate is unreliable.\n- **Abuse control:** 3 open orders per phone number, enforced in `limits.py`, returns HTTP 429.\n",
+   "symbols": [],
+   "priority": 5
+  }
+ ]
+}

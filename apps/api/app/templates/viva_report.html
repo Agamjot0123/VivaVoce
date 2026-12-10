@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VivaVoce report {{ r.viva.code }}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Noto Sans", "DejaVu Sans", sans-serif; font-size: 10.5pt; color: #1a1a1a; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  .muted { color: #666; }
+  .accent { color: #4338ca; }
+  .score { font-size: 28pt; font-weight: 600; }
+  .grid { display: flex; gap: 8px; margin: 12px 0; }
+  .tile { flex: 1; border: 1px solid #ddd; border-radius: 8px; padding: 8px; }
+  .tile b { font-size: 14pt; }
+  .q { border-top: 1px solid #e5e5e5; padding: 8px 0; page-break-inside: avoid; }
+  .chip { display: inline-block; font-size: 8.5pt; background: #eef2ff; color: #3730a3; border-radius: 4px; padding: 1px 6px; }
+  .ok { color: #15803d; }
+  .miss { color: #888; text-decoration: line-through; }
+  .fu { margin-left: 16px; border-left: 2px solid #c7d2fe; padding-left: 8px; }
+  a { color: #4338ca; }
+</style>
+</head>
+<body>
+  <h1>VivaVoce <span class="muted">· {{ r.viva.code }}</span></h1>
+  <div class="muted">{{ r.repo.owner }}/{{ r.repo.name }} · {{ r.viva.mode|capitalize }} mode · {{ (r.duration_seconds // 60) }} min {{ r.duration_seconds % 60 }} s</div>
+  <p><span class="score">{{ r.total_score }} / 16</span> &nbsp; <b class="accent">{{ r.band }}</b><br>
+     <span class="muted">Practice score — not an official grade</span></p>
+
+  <div class="grid">
+  {% for key, label in labels.items() %}
+    <div class="tile"><div class="muted">{{ label }}</div>
+      <b>{% if r.criterion_scores[key] is none %}Not assessed{% else %}{{ '%.1f'|format(r.criterion_scores[key]) }} / 4{% endif %}</b>
+      <div class="muted" style="font-size:9pt">{{ r.criterion_reasons[key] }}</div></div>
+  {% endfor %}
+  </div>
+
+  <h2>3 things to revise</h2>
+  <ol>
+  {% for it in r.revision_items %}
+    <li><b>{{ it.title }}</b> — {{ it.why }}<br>
+      {% if it.url %}<a href="{{ it.url }}">{{ it.label }}</a>{% else %}<span class="muted">{{ it.label }}</span>{% endif %}</li>
+  {% endfor %}
+  </ol>
+
+  <h2>Questions</h2>
+  {% macro qblock(q) %}
+    <div><span class="chip">{{ labels[q.category] if q.category in labels else q.category }}</span>
+      <span class="chip">{{ q.source.label }}</span>
+      {% if q.score is not none %}<b style="float:right">{{ q.score }}/4</b>{% endif %}</div>
+    <p><b>{{ q.ordinal }}. {{ q.text }}</b></p>
+    {% if q.transcript %}<p class="muted">“{{ q.transcript }}”</p>{% endif %}
+    {% for c in q.covered %}<div class="ok">✓ {{ c.text }} — “{{ c.quote }}”</div>{% endfor %}
+    {% for m in q.missed %}<div class="miss">{{ m.text }}</div>{% endfor %}
+    {% if q.feedback %}<p><i>{{ q.feedback }}</i></p>{% endif %}
+  {% endmacro %}
+  {% for q in r.questions %}
+    <div class="q">{{ qblock(q) }}
+      {% if q.follow_up %}<div class="fu"><div class="muted">Follow-up</div>{{ qblock(q.follow_up) }}</div>{% endif %}
+    </div>
+  {% endfor %}
+
+  <p class="muted" style="margin-top:16px">Reads only public repos and the report you upload. · Scores only what you said; every point has a quote. · It's practice — your examiner decides your grade.</p>
+</body>
+</html>
