@@ -1,0 +1,28 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "specific",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": true,
+    "quote": "We lock the row because assign token runs select for update on the latest token for that counter, so two orders are serialised."
+   },
+   {
+    "key_point_id": "k2",
+    "covered": true,
+    "quote": "The token is inserted in the same transaction as the order, so either both are saved or neither is."
+   },
+   {
+    "key_point_id": "k3",
+    "covered": true,
+    "quote": "With a Redis counter the number could be incremented and then the database insert could fail, so Redis and Postgres would disagree."
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "Great job covering all three key points with clear, specific explanations."
+ }
+}

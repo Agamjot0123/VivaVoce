@@ -1,0 +1,28 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "no_answer",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k2",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k3",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "It looks like you weren\u2019t able to address the behavior of the token board when Redis restarts."
+ }
+}

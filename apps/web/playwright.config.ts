@@ -23,6 +23,8 @@ export default defineConfig({
   webServer: process.env.E2E_NO_SERVER ? undefined : [
     {
       command: "cd ../api && .venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:app --port 8000",
+      // tests never call real AI/speech services, even when the root .env has keys
+      env: { AI_PROVIDER: "mock", SPEECH_PROVIDER: "mock", GEMINI_API_KEY: "", GROQ_API_KEY: "", SARVAM_API_KEY: "" },
       url: "http://127.0.0.1:8000/healthz",
       reuseExistingServer: true,
       timeout: 60_000,

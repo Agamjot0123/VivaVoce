@@ -253,3 +253,30 @@ async def test_unexpected_prepare_error_marks_viva_failed(client, monkeypatch):
     body = r.json()
     assert (await client.get(f"/api/v1/jobs/{body['job_id']}")).json()["status"] == "failed"
     assert (await client.get(f"/api/v1/vivas/{body['viva_id']}")).json()["status"] == "failed"
+
+
+async def test_malformed_typed_answer_is_422_not_500(client):
+    await login(client, "student")
+    viva_id = await create_sample_viva(client)
+    q1 = (await client.post(f"/api/v1/vivas/{viva_id}/start")).json()["question"]
+    url = f"/api/v1/vivas/{viva_id}/questions/{q1['id']}/answer"
+    assert (await client.post(url, json={"text": ["not", "a", "string"]})).status_code == 422
+    assert (await client.post(url, content=b"{not json", headers={"content-type": "application/json"})).status_code == 422
+    assert (await client.post(url, json={"text": "Still answerable after bad requests"})).status_code == 202
+
+
+async def test_record_mode_reuses_the_seeded_sample_plan(client, monkeypatch):
+    """make record: demo mode off and a real provider set, but plan_questions comes from the seeded replay, so the
+    questions are exactly the ones DEMO_ANSWERS answer."""
+    from app.config import settings
+    from app.seed_data import DEMO_PASSWORD, SAMPLE_PLAN, USERS
+
+    monkeypatch.setattr(settings, "demo_mode", False)
+    monkeypatch.setattr(settings, "ai_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", "")          # provider unavailable: only the replay can answer
+    monkeypatch.setattr(settings, "ai_replay_tasks", ["plan_questions"])
+    r = await client.post("/api/v1/auth/login", json={"email": USERS[0]["email"], "password": DEMO_PASSWORD})
+    assert r.status_code == 200
+    viva_id = await create_sample_viva(client)
+    q1 = (await client.post(f"/api/v1/vivas/{viva_id}/start")).json()["question"]
+    assert q1["text"] == SAMPLE_PLAN[0][2]

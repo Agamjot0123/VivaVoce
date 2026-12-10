@@ -1,0 +1,33 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "vague",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k2",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k3",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k4",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": "Can you explain how the onerror handler updates the UI to indicate the Reconnecting state?",
+  "feedback": "Your answer mentions handling the drop, but it doesn't describe how onerror updates the disconnected state and shows the Reconnecting message."
+ }
+}

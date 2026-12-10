@@ -92,7 +92,9 @@ export function RoomView() {
   }, [scoring.done, v, router]);
 
   // ------------------------------------------------------------------ asking a question
-  const ask = useCallback(async (q: QuestionOut) => {
+  // Not awaited for the speech: callers' `busy` must end once the question is on screen, or Skip / Space / the mic
+  // stay disabled while it is read aloud. The speech, countdown and auto-record carry on by themselves.
+  const ask = useCallback((q: QuestionOut) => {
     setQuestion(q);
     setDraft("");
     setSpeakProgress(0);
@@ -105,18 +107,19 @@ export function RoomView() {
       setOrbLevel(Math.round(level * 20) / 20);
     });
     speaking.current = h;
-    await h.done;
-    if (speaking.current !== h) return;
-    setOrbLevel(0);
-    if (typedRef.current) { setPhase("answer"); return; }
-    // "Your turn in 3…2…1" then recording starts by itself
-    const step = (n: number) => {
-      setCountdown(n);
-      if (n <= 0) { setPhase("answer"); void submitRef.current(); return; }
-      countdownTimer.current = setTimeout(() => step(n - 1), 700);
-    };
-    setPhase("countdown");
-    step(3);
+    void h.done.then(() => {
+      if (speaking.current !== h) return;           // skipped / ended / next question meanwhile
+      setOrbLevel(0);
+      if (typedRef.current) { setPhase("answer"); return; }
+      // "Your turn in 3…2…1" then recording starts by itself
+      const step = (n: number) => {
+        setCountdown(n);
+        if (n <= 0) { setPhase("answer"); void submitRef.current(); return; }
+        countdownTimer.current = setTimeout(() => step(n - 1), 700);
+      };
+      setPhase("countdown");
+      step(3);
+    });
   }, []);
 
   const answerNow = () => {
@@ -137,6 +140,7 @@ export function RoomView() {
     if (finishing.current || !v) return;
     finishing.current = true;
     speaking.current?.cancel();
+    speaking.current = null;                    // a cancelled voice may still fire "end": ignore it
     dropRecording();
     setPhase(v.is_quick ? "quick-done" : "scoring");
     try {
@@ -158,7 +162,7 @@ export function RoomView() {
       if (v?.is_quick) await endViva(v.id).catch(() => undefined);
       return;
     }
-    await ask(next);
+    ask(next);
   }, [ask, finish, v, setSecondsLeft]);
 
   // ------------------------------------------------------------------ the answer job
@@ -226,6 +230,7 @@ export function RoomView() {
     if (!v || !question || busy) return;
     dropRecording();
     speaking.current?.cancel();
+    speaking.current = null;
     try {
       const r = await skipQuestion(v.id, question.id, false);
       await proceed(r.next, r.clock_seconds_left);
@@ -283,10 +288,10 @@ export function RoomView() {
       if (v.status === "ready") {
         const r = await startViva(v.id, false);
         setSecondsLeft(r.clock_seconds_left);
-        await ask(r.question);
+        ask(r.question);
       } else if (v.current_question) {
         setSecondsLeft(v.clock_seconds_left);
-        await ask(v.current_question);
+        ask(v.current_question);
       } else {
         await finish();
       }

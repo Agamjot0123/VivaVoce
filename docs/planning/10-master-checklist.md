@@ -45,7 +45,7 @@
 
 ## L8 · Hardening
 - [x] Playwright demo path, axe, mobile, keyboard-only viva (`e2e/keyboard.spec.ts`), latency (`make latency`)
-- [ ] `make record` with real keys (script ready: `scripts/record.py`; needs API keys)
+- [x] `make record` with real keys — 10 assessments (Groq) + 10 Sarvam voice clips recorded (2026-12-10)
 
 ## L9 · Docker, deploy, docs
 - [x] Dockerfiles, compose (Postgres, Redis, API, arq worker, web), Makefile, CI, README, .env.example, smoke script

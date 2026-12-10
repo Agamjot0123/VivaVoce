@@ -4,6 +4,7 @@ complete(): load prompt → redact → hash → replay → budget → providers 
 → circuit breaker → log ai_calls → (record) → return validated model.
 The final fallback is a task-specific deterministic mock supplied by the caller (D11).
 """
+import asyncio
 import hashlib
 import json
 import re
@@ -14,6 +15,7 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
+import httpx
 import structlog
 import yaml
 from jinja2 import Environment, StrictUndefined
@@ -38,6 +40,21 @@ class Prompt:
     version: str
     system: str
     user: str
+
+
+TRANSIENT = {429, 500, 502, 503, 504}
+
+
+async def _with_retry(call, wait: float = 2.0):
+    """Retry once after a short wait when the provider is briefly overloaded or rate-limited (503/429)."""
+    try:
+        return await call()
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code not in TRANSIENT:
+            raise
+        retry_after = e.response.headers.get("retry-after", "")
+        await asyncio.sleep(min(float(retry_after), 10.0) if retry_after.replace(".", "", 1).isdigit() else wait)
+        return await call()
 
 
 @lru_cache
@@ -136,7 +153,7 @@ async def complete(task: str, schema: type[BaseModel], variables: dict, *, tempe
 
     # Replay
     rp = replay_path(ihash)
-    if rp.exists() and (settings.ai_provider == "mock" or settings.demo_mode):
+    if rp.exists() and (settings.ai_provider == "mock" or settings.demo_mode or task in settings.ai_replay_tasks):
         obj = schema.model_validate(json.loads(rp.read_text())["output"])
         ms = int((time.perf_counter() - start) * 1000)
         await _log_call(task, p.version, "replay", "replay", ihash, ms, True, replayed=True)
@@ -149,7 +166,9 @@ async def complete(task: str, schema: type[BaseModel], variables: dict, *, tempe
     if over_budget and not settings.demo_mode:
         raise BudgetExceeded()
 
-    order = [] if over_budget else list(dict.fromkeys([settings.ai_provider, *settings.ai_fallbacks]))
+    # mock means offline: fallbacks only back up a real provider (else a Groq key would be called in mock mode)
+    real = not over_budget and settings.ai_provider != "mock"
+    order = list(dict.fromkeys([settings.ai_provider, *settings.ai_fallbacks])) if real else []
     system = _system_with_schema(p.system, schema)
     errors: list[str] = []
     for name in order:
@@ -158,8 +177,8 @@ async def complete(task: str, schema: type[BaseModel], variables: dict, *, tempe
             continue
         t0 = time.perf_counter()
         try:
-            text, usage = await mod.generate_json(p.user, system, schema.model_json_schema(), temperature,
-                                                  max_output_tokens)
+            text, usage = await _with_retry(lambda mod=mod: mod.generate_json(p.user, system, schema.model_json_schema(),
+                                                                       temperature, max_output_tokens))
             try:
                 obj = schema.model_validate_json(_extract_json(text))
             except ValidationError as ve:

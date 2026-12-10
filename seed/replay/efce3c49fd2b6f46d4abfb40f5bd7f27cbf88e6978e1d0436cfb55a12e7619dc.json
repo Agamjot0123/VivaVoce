@@ -1,0 +1,33 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "specific",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": true,
+    "quote": "Twenty is a short window, so the estimate reacts quickly when the counter slows down during the rush."
+   },
+   {
+    "key_point_id": "k2",
+    "covered": true,
+    "quote": "we ignore older history, so one or two slow orders make the estimate noisy."
+   },
+   {
+    "key_point_id": "k3",
+    "covered": true,
+    "quote": "at opening time there are fewer than twenty served orders, so the estimate is unreliable."
+   },
+   {
+    "key_point_id": "k4",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "Good explanation of the trade\u2011offs of using only the last 20 times, but you didn\u2019t mention that each call queries the database."
+ }
+}

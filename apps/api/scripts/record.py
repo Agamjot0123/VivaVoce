@@ -30,6 +30,9 @@ async def main() -> int:
         return 2
     if settings.ai_provider == "mock":
         settings.ai_provider = "gemini" if settings.gemini_api_key else "groq"
+    # The sample plan is already a seeded replay (the exact questions DEMO_ANSWERS answer), so reuse it:
+    # a re-planned viva would get different questions and the scripted answers would all miss.
+    settings.ai_replay_tasks = ["plan_questions"]
     if settings.sarvam_api_key and settings.speech_provider == "mock":
         settings.speech_provider = "sarvam"
 
@@ -55,7 +58,9 @@ async def main() -> int:
         print(f"planned viva {viva_id} with {settings.ai_provider}")
         q = (await c.post(f"/api/v1/vivas/{viva_id}/start")).json()["question"]
         while q:
-            answer = DEMO_ANSWERS.get(q["ordinal"], ["I am not sure."])[0 if not q["is_follow_up"] else -1]
+            # DEMO_ANSWERS[n] = (transcript, cls, quotes, feedback, follow_up); follow_up[1] is its transcript
+            demo = DEMO_ANSWERS.get(q["ordinal"])
+            answer = (demo[4][1] if q["is_follow_up"] and demo[4] else demo[0]) if demo else "I am not sure."
             job = (await c.post(f"/api/v1/vivas/{viva_id}/questions/{q['id']}/answer", json={"text": answer})).json()
             detail = (await c.get(f"/api/v1/jobs/{job['job_id']}")).json()["events"][-1]["detail"]
             print(f"  Q{q['ordinal']}{' follow-up' if q['is_follow_up'] else ''}: {detail['assessment']['classification']}")

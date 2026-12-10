@@ -1,0 +1,33 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "vague",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k2",
+    "covered": true,
+    "quote": "It counts the orders for that phone number and if there are too many it returns an error"
+   },
+   {
+    "key_point_id": "k3",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k4",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": "You mentioned the order limit check; can you also describe what verify_otp does before this step?",
+  "feedback": "Good explanation of the order limit check, but you didn\u2019t mention that verify_otp validates the OTP before any other checks."
+ }
+}

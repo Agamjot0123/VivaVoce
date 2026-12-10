@@ -1,0 +1,33 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "specific",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": true,
+    "quote": "The board never sends anything back, it only receives token numbers, so we did not need a two way channel."
+   },
+   {
+    "key_point_id": "k2",
+    "covered": true,
+    "quote": "EventSource reconnects automatically if the network drops."
+   },
+   {
+    "key_point_id": "k3",
+    "covered": true,
+    "quote": "Server-Sent Events is just plain HTTP, so it works through the college proxy."
+   },
+   {
+    "key_point_id": "k4",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "Good explanation of why you chose SSE; remember to mention its limitation of being one-directional and text-only."
+ }
+}

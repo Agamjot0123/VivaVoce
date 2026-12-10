@@ -9,6 +9,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import httpx
 import structlog
 
 from app import http
@@ -98,7 +99,8 @@ async def transcribe(audio: bytes, mime: str, language: str | None = "en", *, pr
     if rf.exists():
         j = json.loads(rf.read_text())
         return Transcript(j["text"], j.get("language", "en"), j.get("provider", "replay"))
-    order = providers or [settings.speech_provider, "groq", "mock"]
+    # SPEECH_PROVIDER=mock means no server speech-to-text, whatever keys or provider list the caller has
+    order = ["mock"] if settings.speech_provider == "mock" else providers or [settings.speech_provider, "groq", "mock"]
     wav, wav_mime = await to_wav16k(audio, mime)
     for name in dict.fromkeys(order):
         try:
@@ -153,12 +155,13 @@ async def synthesize(text: str, language: str = "en", voice: str | None = None) 
         for part in _split(spoken):
             r = await c.post("https://api.sarvam.ai/text-to-speech",
                              headers={"api-subscription-key": settings.sarvam_api_key},
-                             json={"text": part, "target_language_code": "en-IN", "speaker": voice,
+                             json={"text": part, "language_code": "en-IN", "speaker": voice,
                                    "model": settings.sarvam_tts_model, "pace": 1.0})
             r.raise_for_status()
             chunks.extend(base64.b64decode(a) for a in r.json().get("audios", []))
     except Exception as e:  # noqa: BLE001
-        log.warning("tts_failed", error=str(e)[:300])
+        body = e.response.text[:300] if isinstance(e, httpx.HTTPStatusError) else ""   # Sarvam says what was wrong
+        log.warning("tts_failed", error=str(e)[:300], body=body)
         return None
     if not chunks:
         return None

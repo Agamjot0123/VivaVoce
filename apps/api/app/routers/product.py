@@ -3,7 +3,9 @@ import asyncio
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse
+from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -205,7 +207,11 @@ async def answer(viva_id: str, qid: str, request: Request, db: AsyncSession = De
         ans = Answer(question_id=q.id, audio_document_id=doc.id, typed=False, duration_ms=duration_ms)
         browser = str(form.get("browser_transcript") or "")[:4000] or None     # D45
     else:
-        body = AnswerTextIn.model_validate(await request.json())
+        try:
+            body = AnswerTextIn.model_validate(await request.json())
+        except (ValueError, ValidationError) as e:     # bad JSON or wrong shape → the usual 422, not a 500
+            raise RequestValidationError(e.errors() if isinstance(e, ValidationError) else
+                                         [{"loc": ("body",), "msg": "Invalid JSON", "type": "json_invalid"}]) from e
         ans = Answer(question_id=q.id, typed=True, transcript=body.text.strip(), asr_provider="typed")
         browser = None
     # claim the viva atomically: a second answer sent while one is being checked must not advance it twice

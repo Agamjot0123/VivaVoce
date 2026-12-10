@@ -45,6 +45,7 @@ async def test_hinglish_asr_uses_sarvam_codemix_and_whisper_autodetect(monkeypat
     monkeypatch.setattr(speech, "to_wav16k", fake_wav)
     monkeypatch.setattr(speech, "_sarvam", fake_sarvam)
     monkeypatch.setattr(speech, "_groq", fake_groq)
+    monkeypatch.setattr(settings, "speech_provider", "sarvam")
     monkeypatch.setattr(settings, "sarvam_api_key", "k")
     monkeypatch.setattr(settings, "groq_api_key", "k")
     t = await speech.transcribe(b"unique-hinglish-audio", "audio/wav", "hinglish", providers=["sarvam", "groq", "mock"])

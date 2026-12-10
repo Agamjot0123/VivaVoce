@@ -1,0 +1,28 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "specific",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": true,
+    "quote": "ordering has to be fast, we did not want them to create an account or install an app"
+   },
+   {
+    "key_point_id": "k2",
+    "covered": true,
+    "quote": "They give a phone number and a one-time password instead"
+   },
+   {
+    "key_point_id": "k3",
+    "covered": true,
+    "quote": "limit of three open orders per phone number, the fourth order is refused"
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "Good job covering the fast, account\u2011free ordering, phone\u2011number OTP identification, and the three\u2011order limit to prevent abuse."
+ }
+}

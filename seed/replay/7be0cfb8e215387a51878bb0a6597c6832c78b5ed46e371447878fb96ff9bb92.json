@@ -1,0 +1,28 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "wrong",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k2",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k3",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "Your answer says estimate_wait returns None for fewer than 20 orders, but it actually averages the 2 available times and uses them for the estimate."
+ }
+}

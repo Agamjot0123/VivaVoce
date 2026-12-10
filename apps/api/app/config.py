@@ -36,9 +36,10 @@ class Settings(BaseSettings):
     ollama_model: str = "gemma4:e4b"
     speech_provider: Literal["mock", "sarvam", "groq"] = "mock"
     sarvam_api_key: str = ""
+    ai_replay_tasks: list[str] = []    # tasks that use an existing replay even with real providers (make record)
     sarvam_stt_model: str = "saaras:v3"
     sarvam_tts_model: str = "bulbul:v3"
-    sarvam_en_voice: str = "anushka"   # chosen voice recorded in DECISIONS.md once auditioned
+    sarvam_en_voice: str = "priya"     # must be a bulbul:v3 speaker; a wrong name is a 400
     llm_timeout_s: float = 30.0
     llm_daily_token_budget: int = 400_000
 

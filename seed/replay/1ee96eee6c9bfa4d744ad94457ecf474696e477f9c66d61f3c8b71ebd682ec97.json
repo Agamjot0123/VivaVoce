@@ -1,0 +1,33 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "specific",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k2",
+    "covered": true,
+    "quote": "EventSource reconnects by itself because the server sends retry three thousand"
+   },
+   {
+    "key_point_id": "k3",
+    "covered": true,
+    "quote": "When the connection opens again, the onopen handler calls refresh, which fetches the current token for every counter"
+   },
+   {
+    "key_point_id": "k4",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": null,
+  "feedback": "Good explanation of the automatic reconnection and refresh, but you didn\u2019t mention that onerror sets connected false to show the Reconnecting message or the cleanup that closes the EventSource."
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "task": "assess_answer",
+ "version": "1",
+ "provider": "groq",
+ "model": "openai/gpt-oss-120b",
+ "output": {
+  "classification": "vague",
+  "points": [
+   {
+    "key_point_id": "k1",
+    "covered": true,
+    "quote": "First it checks the OTP"
+   },
+   {
+    "key_point_id": "k2",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k3",
+    "covered": false,
+    "quote": null
+   },
+   {
+    "key_point_id": "k4",
+    "covered": false,
+    "quote": null
+   }
+  ],
+  "follow_up_question": "Can you explain how check_order_limit determines the limit and what response it gives when the limit is exceeded?",
+  "feedback": "Good mention of the OTP check, but you need to describe how the order limit is counted and the 429 response."
+ }
+}
