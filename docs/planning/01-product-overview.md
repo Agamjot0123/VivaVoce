@@ -84,7 +84,7 @@ This is the pitch line: **"Code decides the score; the AI only asks and listens.
 |---|---|
 | S1 | Instructor cohort dashboard `/cohort`|
 | S2 | Ownership signal (commit/file authorship; "Context for your examiner")|
-| S3 | Hinglish mode (Sarvam `saaras:v3`, `mode="codemix"`)|
+| S3 | Hinglish mode (Sarvam `saaras:v3`, `mode="translit"`, D69)|
 | S4 | Live code pointer (highlight identifiers mentioned, practice walkthrough)|
 | S5 | LMS export `GET /cohort.csv`|
 

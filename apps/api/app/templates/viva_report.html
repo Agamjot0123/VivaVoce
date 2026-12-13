@@ -53,6 +53,7 @@
     {% for c in q.covered %}<div class="ok">✓ {{ c.text }} — “{{ c.quote }}”</div>{% endfor %}
     {% for m in q.missed %}<div class="miss">{{ m.text }}</div>{% endfor %}
     {% if q.feedback %}<p><i>{{ q.feedback }}</i></p>{% endif %}
+    {% if q.override_note %}<p><b>Adjusted by your instructor</b> (examiner's mark {{ q.computed_score }}/4): {{ q.override_note }}</p>{% endif %}
   {% endmacro %}
   {% for q in r.questions %}
     <div class="q">{{ qblock(q) }}

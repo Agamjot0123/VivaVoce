@@ -928,6 +928,68 @@
     }
    }
   },
+  "/api/v1/vivas/{viva_id}/questions/{qid}/override": {
+   "put": {
+    "tags": [
+     "vivas"
+    ],
+    "summary": "Override Mark",
+    "description": "D68: an instructor adjusts one question's mark (or clears the adjustment); totals are recomputed.",
+    "operationId": "override_mark_api_v1_vivas__viva_id__questions__qid__override_put",
+    "parameters": [
+     {
+      "name": "viva_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Viva Id"
+      }
+     },
+     {
+      "name": "qid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Qid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/vivas/{viva_id}/report.pdf": {
    "get": {
     "tags": [
@@ -1531,6 +1593,31 @@
     ],
     "title": "NextOut"
    },
+   "OverrideIn": {
+    "properties": {
+     "score": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 4.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "title": "OverrideIn"
+   },
    "QuestionOut": {
     "properties": {
      "id": {
@@ -1789,6 +1876,28 @@
       "type": "array",
       "title": "Mentioned Lines",
       "default": []
+     },
+     "override_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Note"
+     },
+     "computed_score": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Computed Score"
      }
     },
     "type": "object",

@@ -13,7 +13,7 @@ from app.domain.viva import passages as P
 from app.domain.viva import plan as PL
 from app.domain.viva import repo as R
 from app.domain.viva.clock import follow_up_allowed, out_of_time, seconds_left
-from app.domain.viva.scoring import provisional_score, question_score, score_all
+from app.domain.viva.scoring import provisional_score, question_score
 from app.domain.viva.verify import apply_guards, build_covered, heuristic_assess, is_no_answer
 from app.errors import AppError
 from app.events import emit
@@ -21,7 +21,13 @@ from app.jobs import JobFailed, task
 from app.models.core import Document
 from app.models.product import Answer, Question, RepoFile, RepoSnapshot, Viva
 from app.schemas.product import Assessment, QuestionPlan, QuickQuestion
-from app.services.viva import assessment_out, build_views, question_out, questions_and_answers, repo_info
+from app.services.viva import (
+    assessment_out,
+    build_views,
+    question_out,
+    questions_and_answers,
+    rescore,
+)
 from app.storage import read_document, store_document
 
 log = structlog.get_logger()
@@ -407,21 +413,13 @@ async def _score_viva(job_id: str, viva_id: str) -> None:
         for q in qs:
             if q.status in ("pending", "asked") and q.id not in answers:
                 q.status = "not_asked"
-        views = build_views(qs, answers)
-        repo = await repo_info(db, viva)
-        out = score_all(views, repo)
-        for q in qs:                                  # store the final per-question score on the main answer
-            if q.parent_id is None and q.id in answers:
-                answers[q.id].score = out["question_scores"].get(q.ordinal)
-        viva.criterion_scores = out["criterion_scores"]
-        viva.total_score, viva.band = out["total_score"], out["band"]
+        out = await rescore(db, viva, qs, answers)
         await db.commit()
         await emit(db, job_id, "score", "Scoring 8 answers", "done",
                    {"ms": _ms(t0), "total": out["total_score"], "band": out["band"], "progress": 50})
 
         t0 = time.perf_counter()
         await emit(db, job_id, "revise", "Choosing what to revise", "started")
-        viva.revision_items = out["revision_items"]
         await db.commit()
         await emit(db, job_id, "revise", "Choosing what to revise", "done", {"ms": _ms(t0), "progress": 75})
 

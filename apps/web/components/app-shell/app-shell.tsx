@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ThemePicker } from "@/components/patterns/theme-picker";
 import { LoadingCards } from "@/components/patterns/states";
 import { ApiError } from "@/lib/api/client";
 import { useDemoLogin, useLogout, useMe } from "@/lib/api/hooks";
@@ -74,10 +76,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (me.error instanceof ApiError && me.error.problem.status === 401) router.replace(`/login?next=${encodeURIComponent(path)}`);
   }, [me.error, path, router]);
 
-  if (!me.data) {
-    return <div className="mx-auto w-full max-w-6xl p-6"><LoadingCards /></div>;
-  }
+  // Signed out: show a skeleton while redirecting, so the page never flashes its own 401 error.
+  if (me.error) return <div className="mx-auto w-full max-w-6xl p-6"><LoadingCards /></div>;
   const user = me.data;
+  // While the user loads (always, during prerender) the shell and the page still render, so the page is part of the
+  // static shell and Next can validate it for instant navigation; only the user-specific bits wait.
 
   if (focus) return <div className="flex min-h-dvh flex-col">{children}</div>;
 
@@ -85,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh">
       <aside className="no-print sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r p-4 md:flex">
         <Logo />
-        <Nav role={user.role} />
+        {user ? <Nav role={user.role} /> : <div className="flex flex-col gap-2"><Skeleton className="h-9" /><Skeleton className="h-9" /></div>}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="no-print flex h-14 items-center gap-3 border-b px-4 md:px-6">
@@ -94,8 +97,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
           <div className="md:hidden"><Logo /></div>
           <div className="ml-auto flex items-center gap-3">
-            <RoleSwitcher role={user.role} />
-            <span className="hidden items-center gap-1 text-sm sm:flex"><UserRound className="size-4" aria-hidden />{user.name}</span>
+            <ThemePicker />
+            {user ? (
+              <>
+                <RoleSwitcher role={user.role} />
+                <span className="hidden items-center gap-1 text-sm sm:flex"><UserRound className="size-4" aria-hidden />{user.name}</span>
+              </>
+            ) : <Skeleton className="h-8 w-48" />}
             <Button variant="ghost" size="icon" aria-label="Sign out"
               onClick={() => logout.mutate(undefined, { onSuccess: () => router.push("/login") })}>
               <LogOut className="size-4" />
@@ -105,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:px-6 md:py-6">{children}</main>
       </div>
       <Dialog open={menu} onClose={() => setMenu(false)} title="Menu" side="bottom">
-        <Nav role={user.role} onNavigate={() => setMenu(false)} />
+        {user && <Nav role={user.role} onNavigate={() => setMenu(false)} />}
       </Dialog>
     </div>
   );

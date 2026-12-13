@@ -47,6 +47,8 @@ def apply_guards(classification: str, follow_up: str | None, feedback: str | Non
         follow_up = None
     elif follow_up is not None and not follow_up.strip():
         follow_up = None
+    elif follow_up is not None and follow_up.count("?") > 1:
+        follow_up = follow_up[: follow_up.index("?") + 1]   # one question per turn
     return classification, follow_up
 
 

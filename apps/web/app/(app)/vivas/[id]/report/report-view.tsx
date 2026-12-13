@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, Download, ExternalLink, Info, Printer, RotateCcw } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, Download, ExternalLink, Info, PenLine, Printer, RotateCcw, UserCheck } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -14,8 +15,9 @@ import { CodeView } from "@/components/viva/code-view";
 import { LimitationsPanel } from "@/components/viva/limitations-panel";
 import { ScoreRing } from "@/components/viva/score-ring";
 import { TranscriptHighlight } from "@/components/viva/transcript-highlight";
-import { API_BASE } from "@/lib/api/client";
-import { retakeViva, useMe, useReport, type QuestionReport, type ReportOut } from "@/lib/api/hooks";
+import { Input, Label } from "@/components/ui/input";
+import { API_BASE, errorTitle } from "@/lib/api/client";
+import { overrideMark, retakeViva, useMe, useReport, type QuestionReport, type ReportOut } from "@/lib/api/hooks";
 import { clock, date } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -25,18 +27,18 @@ function githubUrl(repo: ReportOut["repo"], q: QuestionReport) {
   return `https://github.com/${repo.owner}/${repo.name}/blob/${repo.commit_sha}/${s.path}#L${s.start}-L${s.end}`;
 }
 
-function Answer({ q }: { q: QuestionReport }) {
+function Answer({ q, instructor }: { q: QuestionReport; instructor?: boolean }) {
   const quotes = q.covered.map((c) => c.quote).filter(Boolean) as string[];
   return (
     <div className="flex flex-col gap-3">
       {q.answer_audio_url && <audio controls preload="none" src={`${API_BASE}${q.answer_audio_url}`} className="h-9 w-full max-w-md" />}
       {q.transcript ? (
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{q.typed ? "Your typed answer" : "What you said"}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{instructor ? (q.typed ? "Typed answer" : "What the student said") : q.typed ? "Your typed answer" : "What you said"}</p>
           <TranscriptHighlight transcript={q.transcript} quotes={quotes} />
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">{q.status === "skipped" ? "You skipped this question." : q.status === "not_asked" ? "Not asked — time ran out." : "No answer recorded."}</p>
+        <p className="text-sm text-muted-foreground">{q.status === "skipped" ? (instructor ? "Skipped." : "You skipped this question.") : q.status === "not_asked" ? "Not asked — time ran out." : "No answer recorded."}</p>
       )}
       {(q.covered.length > 0 || q.missed.length > 0) && (
         <ul className="flex flex-col gap-2 text-sm">
@@ -54,6 +56,72 @@ function Answer({ q }: { q: QuestionReport }) {
         </ul>
       )}
       {q.feedback && q.status !== "skipped" && <p className="rounded-md bg-muted/60 p-3 text-sm">{q.feedback}</p>}
+    </div>
+  );
+}
+
+/** D68: the instructor's adjustment, shown to everyone; instructors can also set or clear it. */
+function Adjustment({ q, vivaId, instructor, onSaved }: { q: QuestionReport; vivaId: string; instructor: boolean; onSaved: (r: ReportOut) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [score, setScore] = useState<number>(q.score ?? 0);
+  const [note, setNote] = useState(q.override_note ?? "");
+  const [saving, setSaving] = useState(false);
+  const adjusted = q.override_note != null;
+
+  const save = async (value: number | null) => {
+    setSaving(true);
+    try {
+      onSaved(await overrideMark(vivaId, q.id, value, value == null ? "" : note.trim()));
+      setEditing(false);
+      toast.success(value == null ? "Examiner's mark restored" : `Q${q.ordinal} set to ${value}/4`);
+    } catch (e) {
+      toast.error(errorTitle(e, "Couldn't save the mark"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (q.status === "not_asked" || (!adjusted && !instructor)) return null;
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+      {adjusted && (
+        <p className="flex items-start gap-2">
+          <UserCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          <span><span className="font-semibold">Adjusted by {instructor ? "you" : "your instructor"}</span>{" "}
+            <span className="text-muted-foreground">(examiner&apos;s mark {q.computed_score ?? "–"}/4)</span>: {q.override_note}</span>
+        </p>
+      )}
+      {instructor && !editing && (
+        <div className="no-print flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => { setScore(q.score ?? 0); setNote(q.override_note ?? ""); setEditing(true); }}>
+            <PenLine className="size-4" aria-hidden /> {adjusted ? "Change mark" : "Adjust mark"}
+          </Button>
+          {adjusted && <Button variant="ghost" size="sm" disabled={saving} onClick={() => void save(null)}>Restore examiner&apos;s mark</Button>}
+        </div>
+      )}
+      {instructor && editing && (
+        <form className="no-print flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save(score); }}>
+          <fieldset className="flex flex-wrap items-center gap-2">
+            <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Mark for Q{q.ordinal}</legend>
+            {[0, 1, 2, 3, 4].map((n) => (
+              <label key={n} className={cn("flex size-9 cursor-pointer items-center justify-center rounded-md border font-semibold tabular-nums has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                score === n ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}>
+                <input type="radio" name={`mark-${q.id}`} value={n} checked={score === n} onChange={() => setScore(n)} className="sr-only" />{n}
+              </label>
+            ))}
+            <span className="text-muted-foreground">/ 4</span>
+          </fieldset>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor={`note-${q.id}`}>Reason (the student sees this)</Label>
+            <Input id={`note-${q.id}`} required maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. Explained the retry loop clearly when asked in person" />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" disabled={saving || !note.trim()}>Save mark</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
@@ -92,7 +160,7 @@ function QuestionNav({ questions, onJump }: { questions: QuestionReport[]; onJum
   );
 }
 
-function QuestionCard({ q, repo, open, onToggle }: { q: QuestionReport; repo: ReportOut["repo"]; open: boolean; onToggle: () => void }) {
+function QuestionCard({ q, repo, open, onToggle, adjust, instructor }: { q: QuestionReport; repo: ReportOut["repo"]; open: boolean; onToggle: () => void; adjust: React.ReactNode; instructor: boolean }) {
   const gh = githubUrl(repo, q);
   return (
     <li id={`q${q.ordinal}`} className="reveal scroll-mt-28 rounded-lg border bg-card shadow-layered-sm">
@@ -102,6 +170,7 @@ function QuestionCard({ q, repo, open, onToggle }: { q: QuestionReport; repo: Re
         <CategoryChip category={q.category} />
         <ClassificationBadge value={q.follow_up?.classification ?? q.classification} />
         <span className="min-w-0 flex-1 basis-60 truncate text-sm">{q.text}</span>
+        {q.override_note != null && <UserCheck className="size-4 text-primary" aria-label="Adjusted by instructor" />}
         <span className="font-semibold tabular-nums">{q.score ?? "–"}<span className="font-normal text-muted-foreground"> / 4</span></span>
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
@@ -112,11 +181,12 @@ function QuestionCard({ q, repo, open, onToggle }: { q: QuestionReport; repo: Re
         <div className="grid gap-6 border-t p-4 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
             <p className="font-semibold">{q.text}</p>
-            <Answer q={q} />
+            {adjust}
+            <Answer q={q} instructor={instructor} />
             {q.follow_up && (
               <div className="flex flex-col gap-3 border-l-2 border-warning pl-4">
                 <p className="text-sm font-semibold">Follow-up: {q.follow_up.text}</p>
-                <Answer q={q.follow_up} />
+                <Answer q={q.follow_up} instructor={instructor} />
               </div>
             )}
           </div>
@@ -150,6 +220,7 @@ export function ReportView() {
   const params = useSearchParams();
   const router = useRouter();
   const me = useMe();
+  const qc = useQueryClient();
   const report = useReport(id);
   const [open, setOpen] = useState<number[]>(() => (params.get("open") ? [Number(params.get("open"))] : []));
   const [retaking, setRetaking] = useState(false);
@@ -263,7 +334,14 @@ export function ReportView() {
         </div>
         <QuestionNav questions={r.questions} onJump={(n) => setOpen((o) => (o.includes(n) ? o : [...o, n]))} />
         <ol className="flex flex-col gap-2">
-          {r.questions.map((q) => <QuestionCard key={q.id} q={q} repo={r.repo} open={open.includes(q.ordinal)} onToggle={() => toggle(q.ordinal)} />)}
+          {r.questions.map((q) => (
+            <QuestionCard key={q.id} q={q} repo={r.repo} open={open.includes(q.ordinal)} onToggle={() => toggle(q.ordinal)} instructor={me.data?.role === "instructor"}
+              adjust={<Adjustment key={`${q.id}-${q.score}`} q={q} vivaId={r.viva.id} instructor={me.data?.role === "instructor"} onSaved={(nr) => {
+                qc.setQueryData(["report", id], nr);
+                void qc.invalidateQueries({ queryKey: ["cohort"] });
+                void qc.invalidateQueries({ queryKey: ["vivas"] });
+              }} />} />
+          ))}
         </ol>
       </section>
 

@@ -10,10 +10,10 @@ export function CodeView({ code, lang, start = 1, highlight = NONE }: { code: st
   useEffect(() => {
     let alive = true;
     import("shiki").then(async ({ codeToHtml }) => {
-      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       const out = await codeToHtml(code, {
         lang: lang && lang !== "text" ? lang : "text",
-        theme: dark ? "github-dark-high-contrast" : "github-light-high-contrast",
+        // both palettes in one render; `.dark .shiki` switches to --shiki-dark (globals.css), so theme changes need no re-highlight
+        themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" },
         transformers: [{ line(node, line) { if (highlight.includes(start + line - 1)) this.addClassToHast(node, "hl"); } }],
       }).catch(() => null);
       if (alive) setHtml(out);

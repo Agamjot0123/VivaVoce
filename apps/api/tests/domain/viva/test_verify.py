@@ -53,3 +53,7 @@ def test_heuristic_assess_quotes_are_verifiable():
     for c in cov:
         if c["covered"]:
             assert verify_quote(c["quote"], T)
+
+
+def test_stacked_follow_up_trimmed_to_first_question():
+    assert apply_guards("vague", "Which function? And why there?", None) == ("vague", "Which function?")

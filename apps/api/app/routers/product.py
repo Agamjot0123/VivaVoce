@@ -17,7 +17,7 @@ from app.domain.viva import repo as R
 from app.domain.viva.clock import apply_tick
 from app.errors import DomainError, Forbidden, InvalidInput, NotFound, TooLarge, Unavailable
 from app.jobs import create_job, enqueue
-from app.models.core import Document, User
+from app.models.core import AuditLog, Document, User
 from app.models.product import Answer, Question, Viva
 from app.pipelines.viva import advance
 from app.schemas.product import (
@@ -26,6 +26,7 @@ from app.schemas.product import (
     CreateVivaIn,
     JobStarted,
     NextOut,
+    OverrideIn,
     QuickVivaIn,
     RepoPreviewOut,
     ReportOut,
@@ -271,6 +272,30 @@ async def report(viva_id: str, db: AsyncSession = Depends(get_db), user: User = 
     viva = await S.viva_for(db, viva_id, user)
     if viva.status != "completed":
         raise DomainError("The report is ready once the viva is scored")
+    return await S.build_report(db, viva)
+
+
+@router.put("/vivas/{viva_id}/questions/{qid}/override", response_model=ReportOut)
+async def override_mark(viva_id: str, qid: str, body: OverrideIn, db: AsyncSession = Depends(get_db),
+                        user: User = Depends(require_role("instructor"))):
+    """D68: an instructor adjusts one question's mark (or clears the adjustment); totals are recomputed."""
+    viva = await S.viva_for(db, viva_id, user)
+    if viva.status != "completed":
+        raise DomainError("Marks can be adjusted once the viva is scored")
+    q = await db.get(Question, qid)
+    if not q or q.viva_id != viva.id or q.parent_id is not None or q.status == "not_asked":
+        raise NotFound("Question not found")
+    note = body.note.strip()
+    if body.score is not None and not note:
+        raise InvalidInput("Give a reason for the adjustment — the student sees it")
+    before = {"score": q.override_score, "note": q.override_note, "total": viva.total_score}
+    q.override_score, q.override_note = body.score, (note if body.score is not None else None)
+    qs, answers = await S.questions_and_answers(db, viva.id)
+    out = await S.rescore(db, viva, qs, answers)
+    db.add(AuditLog(actor_id=user.id, actor_kind="user", action="question.override", subject_type="question",
+                    subject_id=q.id, before=before,
+                    after={"score": body.score, "note": q.override_note, "total": out["total_score"]}))
+    await db.commit()
     return await S.build_report(db, viva)
 
 

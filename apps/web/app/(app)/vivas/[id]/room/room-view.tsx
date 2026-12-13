@@ -1,12 +1,13 @@
 "use client";
 
-import { Clock, Keyboard, Lightbulb, Loader2, NotebookPen, SkipForward, Square } from "lucide-react";
+import { Clock, Hand, Keyboard, Lightbulb, Loader2, NotebookPen, Repeat2, SkipForward, Square } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AgentTrace } from "@/components/patterns/agent-trace";
 import { ErrorState, LoadingCards } from "@/components/patterns/states";
+import { ThemePicker } from "@/components/patterns/theme-picker";
 import { VoiceButton } from "@/components/patterns/voice-button";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -121,6 +122,21 @@ export function RoomView() {
       step(3);
     });
   }, []);
+
+  /** Read the question again (not while recording); a typed draft is kept. */
+  const repeat = useCallback(() => {
+    if (!question || rec.recording) return;
+    clearTimeout(countdownTimer.current);
+    const d = draft;
+    ask(question);
+    setDraft(d);
+  }, [question, rec.recording, draft, ask]);
+
+  /** Stop the auto-record countdown: the student starts recording themselves when ready. */
+  const needMoment = () => {
+    clearTimeout(countdownTimer.current);
+    setPhase("answer");
+  };
 
   const answerNow = () => {
     clearTimeout(countdownTimer.current);
@@ -273,10 +289,11 @@ export function RoomView() {
         else void submitRecording();
       }
       if (e.key.toLowerCase() === "n" && IS_DEMO) setNotesOpen((o) => !o);
+      if (e.key.toLowerCase() === "r" && ["speaking", "countdown", "answer"].includes(phase)) repeat();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, typed, busy, rec, submitRecording]);
+  }, [phase, typed, busy, rec, submitRecording, repeat]);
 
   useEffect(() => () => { speaking.current?.cancel(); clearTimeout(countdownTimer.current); }, []);
 
@@ -329,6 +346,7 @@ export function RoomView() {
           <div className="mx-auto hidden sm:block"><ProgressDots total={total} current={question.ordinal} followUps={followUps} isFollowUp={question.is_follow_up} /></div>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <ThemePicker />
           {!v.is_quick && view !== "scoring" && (
             <span role="timer" aria-label={`${clock(shownLeft)} left`}
               className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold tabular-nums", shownLeft <= 60 ? "bg-danger/12 text-danger" : "bg-muted")}>
@@ -376,7 +394,13 @@ export function RoomView() {
               </div>
 
               {phase === "countdown" && !typed && (
-                <p className="text-lg font-semibold text-primary" aria-live="assertive">Your turn in {countdown}…</p>
+                <div className="flex flex-col items-center gap-2">
+                  <p className="text-lg font-semibold text-primary" aria-live="assertive">Your turn in {countdown}…</p>
+                  <Button variant="outline" size="sm" onClick={needMoment}><Hand className="size-4" aria-hidden /> I need a moment</Button>
+                </div>
+              )}
+              {phase === "answer" && !typed && !rec.recording && !busy && (
+                <p className="text-sm text-muted-foreground">Take your time. Press the microphone or <kbd className="rounded border px-1 font-mono text-xs">Space</kbd> when you&apos;re ready.</p>
               )}
 
               {(phase === "answer" || phase === "countdown") && !typed && (
@@ -430,6 +454,9 @@ export function RoomView() {
                       <Lightbulb className="size-4" aria-hidden /> Hint (1 per question)
                     </Button>
                   )}
+                  <Button variant="ghost" size="sm" onClick={repeat} disabled={rec.recording} title="Hear the question again (R)">
+                    <Repeat2 className="size-4" aria-hidden /> Repeat question
+                  </Button>
                   <Button variant="ghost" size="sm" onClick={() => { dropRecording(); setTyped((t) => !t); if (phase === "countdown") setPhase("answer"); }}>
                     <Keyboard className="size-4" aria-hidden /> {typed ? "Answer by voice" : "Type instead"}
                   </Button>

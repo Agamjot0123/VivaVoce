@@ -112,4 +112,8 @@ export const skipQuestion = (id: string, qid: string, notes: boolean) =>
 
 export const endViva = (id: string) => api<{ job_id: string | null }>(`/api/v1/vivas/${id}/end`, { method: "POST" });
 
+/** D68: instructor adjusts one question's mark (score null clears it); returns the recomputed report. */
+export const overrideMark = (id: string, qid: string, score: number | null, note: string) =>
+  api<ReportOut>(`/api/v1/vivas/${id}/questions/${qid}/override`, { method: "PUT", json: { score, note } });
+
 export const demoReset = () => api<void>("/api/v1/demo/reset", { method: "POST" });

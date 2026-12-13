@@ -10,7 +10,7 @@ help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 setup: ## Install API (uv) and web (npm) dependencies + Playwright's chromium
-	cd $(API) && uv sync
+	cd $(API) && uv sync --extra pdf
 	cd $(WEB) && npm ci && npx playwright install chromium
 
 seed: ## Create/refresh demo users, sample project and VIVA-DEMO-01 (idempotent)

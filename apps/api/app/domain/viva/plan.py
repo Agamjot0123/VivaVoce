@@ -46,6 +46,8 @@ def _reject_reason(q: dict, passages: dict[str, Passage], used_symbols: set[str]
         return "unknown source_id"
     if words(q.get("text", "")) > MAX_QUESTION_WORDS:
         return "question longer than 35 words"
+    if q.get("text", "").count("?") > 1:
+        return "asks more than one question"   # stacked questions overload a spoken answer (NYU oral-exam study)
     kps = q.get("key_points") or []
     if not 2 <= len(kps) <= 4:
         return "needs 2-4 key points"

@@ -8,6 +8,24 @@ from your answer and every missed point links to the lines to revise.
 Works fully offline with no API keys (deterministic mocks + recorded replays); add keys for real
 questions, speech-to-text and the examiner's voice.
 
+## Documentation
+| Guide | For |
+|---|---|
+| [Student guide](docs/user-guide.md) | Taking a viva, the room's controls, reading your report, how marks are decided |
+| [Instructor guide](docs/instructor-guide.md) | Cohort dashboard, reviewing and adjusting marks, CSV export, integrity notes |
+| [Architecture](docs/architecture.md) | How the pieces fit: API, jobs, AI gateway, scoring, data model, security |
+| [API reference](docs/api.md) | Every endpoint (live Swagger at <http://localhost:8000/docs>) |
+| [Troubleshooting](docs/troubleshooting.md) | Ports, microphone, providers, PDF, demo data |
+| [Related work](docs/related-work.md) | Similar projects and research, and what VivaVoce adopted from them |
+| [Frontend techniques](docs/frontend-techniques.md) | The motion/depth layer and its accessibility rules |
+| [DECISIONS.md](DECISIONS.md) · [LOG.md](LOG.md) | Every design decision with its reason · the build log |
+
+## One-click on/off (Windows + WSL)
+Double-click **`VivaVoce On-Off.bat`** in this folder (open it from Explorer at
+`\\wsl.localhost\Ubuntu\home\agam\projects\Projects\VivaVoce`). If the site is off it starts the API
+and web app in a minimised window and opens <http://localhost:3000> after ~20 s; if it is on, it stops
+it. From WSL: `scripts/site.sh on | off | toggle | status`.
+
 ## Quick start (local, no Docker)
 
 Needs Python 3.13 via [uv](https://docs.astral.sh/uv/) and Node 24.
@@ -33,11 +51,16 @@ Things to try:
 - **Instructor → Cohort**: six seeded students — score heatmap by criterion, common gaps across the
   class, commit-share context, and CSV export for a gradebook.
 - **New viva → "I'll answer in Hinglish"**: code-mixed answers (best with `SARVAM_API_KEY`).
+- **Instructor → any report → Adjust mark**: set a question's mark with a reason; totals, band and the
+  cohort update, and the student sees *Adjusted by your instructor*.
+- **Palette button (any header)**: five colour themes (Peacock default, Chalkboard, Inkwell, Phosphor, Classic) × System/Light/Dark.
+- **In the room**: *Repeat question* (`R`) and *I need a moment* (pauses the auto-record countdown).
+- **New viva → "Just one question? Try a quick viva"**: one question about any public repo.
 - **Demo keys** in the room: `Space` record/stop, `N` Examiner's notes; presenter bar keys `1`–`8`.
 
 Without `make`:
 ```bash
-cd apps/api && uv sync && .venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:app --port 8000
+cd apps/api && uv sync --extra pdf && .venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:app --port 8000
 cd apps/web && npm ci && npm run dev      # or: npm run build && npm run start
 ```
 
@@ -90,7 +113,9 @@ apps/api      FastAPI · SQLAlchemy async · Alembic · jobs + SSE · AI gateway
   app/pipelines     prepare_viva · assess_answer · score_viva (run in-process or on the arq worker)
 apps/web      Next.js 16 · React 19 · Tailwind 4 · React Query · motion
 seed/         sample project, GitHub cache, report PDF source, replays, VIVA-DEMO-01
-docs/         planning (specs digest, build levels, checklist), frontend techniques
+docs/         guides (student, instructor, architecture, API, troubleshooting, related work),
+              planning (specs digest, build levels, checklist), frontend techniques
+scripts/      site.sh (on/off), smoke.sh (end-to-end check)
 DECISIONS.md  every deviation from the specs, with the reason
 LOG.md        what was built, session by session
 ```
@@ -100,5 +125,7 @@ LOG.md        what was built, session by session
 - Reads public repositories and the report you upload — nothing else.
 - Scores only what you said; a point counts only with a quote from your answer.
 - A practice score, not an official grade: your examiner decides your grade.
-- PDF export needs WeasyPrint's system libraries (included in the Docker image); otherwise the
+- PDF export needs WeasyPrint (`make setup` installs it; also in the Docker image); otherwise the
   report offers a print view.
+- Report PDFs need a text layer (scans without one fall back to code-only questions).
+- Sarvam speech-to-text needs `ffmpeg` for answers over 30 s (they are sent in 25 s pieces); without it Groq Whisper takes them.

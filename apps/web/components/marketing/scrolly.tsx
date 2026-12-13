@@ -48,7 +48,7 @@ function ReadVisual() {
 function PlanVisual() {
   return (
     <Frame title="Question 1 of 8">
-      <motion.span variants={item} className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-[oklch(0.45_0.19_275)] dark:text-primary">Design</motion.span>
+      <motion.span variants={item} className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary-text">Design</motion.span>
       <motion.p variants={item} className="text-lg font-medium leading-snug">{SAMPLE_QUESTIONS[0].text}</motion.p>
       <motion.p variants={item} className="font-mono text-xs text-muted-foreground">{SAMPLE_FILE} · L24–42</motion.p>
       <motion.div variants={item}><CodeMock /></motion.div>

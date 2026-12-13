@@ -94,3 +94,10 @@ def test_mock_plan_is_valid():
     ps = passages()
     plan = mock_plan(ps)
     assert len(plan) == 8 and check_plan(plan, ps).ok
+
+
+def test_stacked_questions_rejected():
+    plan = good_plan()
+    plan[0] = q("design", "P01", text="Why a queue here? And what happens when it is full?")
+    c = check_plan(plan, passages())
+    assert "asks more than one question" in [why for _, why in c.rejected] and c.missing == ["design"]

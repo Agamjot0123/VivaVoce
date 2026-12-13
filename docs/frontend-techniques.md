@@ -44,6 +44,7 @@ final state and nothing is hidden. All CSS lives in the "Motion & depth layer" a
 | Height-auto animation | motion `height: "auto"` + global `interpolate-size: allow-keywords` | report question expand |
 | SVG ring draw | `stroke-dashoffset` keyframes from `--from` to `--to` | `ScoreRing` |
 | Staggered entrance | `.rise` with `animation-delay: calc(var(--i) * 60ms)` | hero, vivas list rows |
+| Colour themes | OKLCH tokens per theme × mode under `:root[data-theme]` / `.dark`, values generated from a contrast-checked table; an inline head script applies them before paint; shiki dual themes via `--shiki-dark` | `globals.css` themes block, `lib/theme.ts`, `components/patterns/theme-picker.tsx` (D74) |
 | Typography polish | `text-wrap: balance` (headings) / `pretty` (paragraphs), smooth scroll + `scroll-padding-top` | `globals.css` |
 
 ## Accessibility and performance rules followed

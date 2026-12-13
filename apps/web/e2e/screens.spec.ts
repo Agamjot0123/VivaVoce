@@ -10,6 +10,7 @@ test("capture key screens", async ({ page }) => {
   await page.goto("/");
   await page.screenshot({ path: `${DIR}/1-landing.png`, fullPage: true });
   await loginAs(page, "student");
+  await expect(page.getByText("VIVA-DEMO-01")).toBeVisible();
   await page.screenshot({ path: `${DIR}/2-list.png` });
   await page.goto("/vivas/VIVA-DEMO-01/report?open=4");
   await expect(page.getByText("Evidence")).toBeVisible();

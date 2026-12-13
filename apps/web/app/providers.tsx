@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { SpotlightTracker } from "@/components/motion/spotlight-tracker";
 import { ApiError } from "@/lib/api/client";
+import { useAppearance } from "@/lib/theme";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [qc] = useState(
@@ -25,8 +26,13 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
-      <Toaster richColors position="top-center" />
+      <ThemedToaster />
       <SpotlightTracker />
     </QueryClientProvider>
   );
+}
+
+function ThemedToaster() {
+  const { dark } = useAppearance();
+  return <Toaster richColors position="top-center" theme={dark ? "dark" : "light"} />;
 }

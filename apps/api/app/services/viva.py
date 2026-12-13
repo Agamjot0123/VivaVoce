@@ -1,4 +1,6 @@
 """Shared helpers: loading, access control, ORM → schema mapping, scoring views, report assembly."""
+from dataclasses import replace
+
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,7 +9,7 @@ from app.db import aware
 from app.domain.viva import repo as R
 from app.domain.viva.clock import seconds_left
 from app.domain.viva.pointer import mentioned
-from app.domain.viva.scoring import AnswerView, QuestionView, score_all
+from app.domain.viva.scoring import AnswerView, QuestionView, question_score, score_all
 from app.domain.viva.symbols import DISPLAY_LANGUAGE, ext_of
 from app.errors import NotFound
 from app.models.core import Document, Job, User
@@ -127,8 +129,20 @@ def build_views(qs: list[Question], answers: dict[str, Answer]) -> list[Question
             follow_up=_answer_view(answers.get(fu.id)) if fu else None, follow_up_asked=fu is not None,
             source={"kind": q.source_kind, "path": q.source_path, "start": q.source_start, "end": q.source_end,
                     "page": q.source_page},
-            text=q.text))
+            text=q.text, override=q.override_score))
     return views
+
+
+async def rescore(db: AsyncSession, viva: Viva, qs: list[Question], answers: dict[str, Answer]) -> dict:
+    """Score every question and store the results on the viva (and each main answer). Caller commits."""
+    out = score_all(build_views(qs, answers), await repo_info(db, viva))
+    for q in qs:
+        if q.parent_id is None and q.id in answers:
+            answers[q.id].score = out["question_scores"].get(q.ordinal)
+    viva.criterion_scores = out["criterion_scores"]
+    viva.total_score, viva.band = out["total_score"], out["band"]
+    viva.revision_items = out["revision_items"]
+    return out
 
 
 async def repo_info(db: AsyncSession, viva: Viva) -> dict:
@@ -213,7 +227,8 @@ def _question_report(q: Question, a: Answer | None, score: int | None, fu: Quest
         answer_audio_url=f"/api/v1/documents/{a.audio_document_id}/file" if a and a.audio_document_id else None,
         transcript=a.transcript if a else None, typed=bool(a and a.typed), covered=cov, missed=missed,
         classification=(a.classification if a else ("skipped" if q.status == "skipped" else None)),
-        score=score, feedback=(a.feedback if a else ("Skipped" if q.status == "skipped" else None)), follow_up=fu)
+        score=score, feedback=(a.feedback if a else ("Skipped" if q.status == "skipped" else None)), follow_up=fu,
+        override_note=q.override_note if q.override_score is not None else None)
 
 
 async def _ownership(db: AsyncSession, viva: Viva) -> str | None:
@@ -229,6 +244,7 @@ async def build_report(db: AsyncSession, viva: Viva) -> ReportOut:
     views = build_views(qs, answers)
     repo = await repo_info(db, viva)
     scored = score_all(views, repo)
+    views_by_ordinal = {v.ordinal: v for v in views}
     follow = {q.parent_id: q for q in qs if q.parent_id}
     items = []
     for q in (q for q in qs if q.parent_id is None):
@@ -238,6 +254,8 @@ async def build_report(db: AsyncSession, viva: Viva) -> ReportOut:
             fa = answers.get(fu_q.id)
             fu = _question_report(fu_q, fa, fa.score if fa else None, None)
         item = _question_report(q, answers.get(q.id), scored["question_scores"].get(q.ordinal), fu)
+        if q.override_score is not None:
+            item.computed_score = question_score(replace(views_by_ordinal[q.ordinal], override=None))
         if q.source_kind == "code" and q.source_quote:
             said = [item.transcript or "", fu.transcript or "" if fu else ""]
             item.mentioned, item.mentioned_lines = mentioned(q.source_quote, q.source_start or 1, said)

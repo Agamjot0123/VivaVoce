@@ -1,6 +1,7 @@
 "use client";
 
 import { GitBranch, Loader2, Star } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { DocDrop, type DroppedDoc } from "@/components/patterns/doc-drop";
@@ -173,6 +174,9 @@ export function NewVivaView() {
                 {submitting && <Loader2 className="size-4 animate-spin" />} {quick ? "Ask me a question" : "Prepare my viva"}
               </Button>
               {!quick && <button type="button" onClick={loadSample} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Use the sample project</button>}
+              <Link href={quick ? "/vivas/new" : "/vivas/new?quick=1"} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                {quick ? "Do a full 8-question viva" : "Just one question? Try a quick viva"}
+              </Link>
             </div>
           </form>
         </CardContent>

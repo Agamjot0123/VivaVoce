@@ -2,10 +2,12 @@
 import asyncio
 import base64
 import hashlib
+import io
 import json
 import re
 import shutil
 import tempfile
+import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -58,6 +60,29 @@ async def to_wav16k(audio: bytes, mime: str) -> tuple[bytes, str]:
     return audio, mime
 
 
+SARVAM_MAX_SECONDS = 30   # Sarvam's real-time STT rejects longer clips with a 400
+
+
+def wav_chunks(wav: bytes, seconds: int = 25) -> list[bytes]:
+    """D13: split a PCM WAV into pieces Sarvam accepts. Non-WAV input (no ffmpeg) is returned whole.
+    shortcut: fixed-length cuts can split a word at a boundary; use silence detection if transcripts suffer."""
+    try:
+        with wave.open(io.BytesIO(wav)) as w:
+            params, rate, frames = w.getparams(), w.getframerate(), w.getnframes()
+            if frames <= rate * (SARVAM_MAX_SECONDS - 1):
+                return [wav]
+            step, out = rate * seconds, []
+            while chunk := w.readframes(step):
+                buf = io.BytesIO()
+                with wave.open(buf, "wb") as o:
+                    o.setparams(params)
+                    o.writeframes(chunk)
+                out.append(buf.getvalue())
+            return out
+    except (wave.Error, EOFError):
+        return [wav]
+
+
 def _filename(mime: str) -> str:
     return {"audio/wav": "a.wav", "audio/mp4": "a.m4a", "audio/mpeg": "a.mp3", "audio/ogg": "a.ogg"}.get(
         mime.split(";")[0], "a.webm")
@@ -81,15 +106,22 @@ async def _groq(audio: bytes, mime: str, language: str | None, prompt: str | Non
 
 async def _sarvam(audio: bytes, mime: str, language: str | None) -> Transcript:
     lang = {"en": "en-IN", "hi": "hi-IN", "ta": "ta-IN", "hinglish": "hi-IN"}.get(language or "", "unknown")
-    mode = "codemix" if language == "hinglish" else "transcribe"            # S3: Hindi-English in Latin script
+    # D69: "translit" keeps Hinglish in Latin script; "codemix" returned Devanagari, which never matches key points
+    mode = "translit" if language == "hinglish" else "transcribe"
     c = http.client(timeout=60)
-    r = await c.post("https://api.sarvam.ai/speech-to-text",
-                     headers={"api-subscription-key": settings.sarvam_api_key},
-                     data={"model": settings.sarvam_stt_model, "language_code": lang, "mode": mode},
-                     files={"file": (_filename(mime), audio, mime.split(";")[0])})
-    r.raise_for_status()
-    j = r.json()
-    return Transcript(j.get("transcript", "").strip(), j.get("language_code", lang), "sarvam")
+
+    async def one(piece: bytes) -> dict:
+        r = await c.post("https://api.sarvam.ai/speech-to-text",
+                         headers={"api-subscription-key": settings.sarvam_api_key},
+                         data={"model": settings.sarvam_stt_model, "language_code": lang, "mode": mode},
+                         files={"file": (_filename(mime), piece, mime.split(";")[0])})
+        r.raise_for_status()
+        return r.json()
+
+    pieces = wav_chunks(audio) if mime.startswith("audio/wav") else [audio]
+    parts = await asyncio.gather(*(one(p) for p in pieces))
+    text = " ".join(j.get("transcript", "").strip() for j in parts).strip()
+    return Transcript(text, parts[0].get("language_code", lang), "sarvam")
 
 
 async def transcribe(audio: bytes, mime: str, language: str | None = "en", *, prompt: str | None = None,

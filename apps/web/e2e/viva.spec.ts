@@ -37,6 +37,11 @@ test("sample project: prepare, typed viva with follow-up, scored report", async 
   // practice hint (sample viva is created in exam mode by default → no hint button)
   await expect(page.getByRole("button", { name: /Hint/ })).toHaveCount(0);
 
+  // Repeat reads the question again and keeps a typed draft
+  await page.getByLabel("Your answer").fill("half an answer");
+  await page.getByRole("button", { name: "Repeat question" }).click();
+  await expect(page.getByLabel("Your answer")).toHaveValue("half an answer", { timeout: 30_000 });
+
   // skip Q2, then end
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByText(/^Q3$/)).toBeVisible({ timeout: 30_000 });

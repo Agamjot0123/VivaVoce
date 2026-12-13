@@ -16,17 +16,18 @@ export function VivasView() {
   const vivas = useVivas();
   const qc = useQueryClient();
   const instructor = me.data?.role === "instructor";
+  const student = me.data?.role === "student";        // neither until the user has loaded
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{instructor ? "All vivas" : "My vivas"}</h1>
-        {!instructor && <Link href="/vivas/new" className={buttonClass()}><Plus className="size-4" aria-hidden /> New viva</Link>}
+        <h1 className="text-2xl font-semibold">{instructor ? "All vivas" : student ? "My vivas" : "Vivas"}</h1>
+        {student && <Link href="/vivas/new" className={buttonClass()}><Plus className="size-4" aria-hidden /> New viva</Link>}
       </div>
       {vivas.isPending && <LoadingCards variant="row" />}
       {vivas.error && <ErrorState error={vivas.error} onRetry={() => vivas.refetch()} />}
       {vivas.data?.length === 0 && (
         <EmptyState icon={GraduationCap} title="No vivas yet" body="Share your repo and report to get 8 questions about your own code."
-          action={!instructor ? <Link href="/vivas/new" className={buttonClass()}>Start a viva</Link> : undefined} />
+          action={student ? <Link href="/vivas/new" className={buttonClass()}>Start a viva</Link> : undefined} />
       )}
       {!!vivas.data?.length && (
         <ul className="divide-y rounded-lg border bg-card shadow-layered-sm">

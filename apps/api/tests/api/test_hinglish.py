@@ -28,7 +28,7 @@ def test_prompt_mentions_hinglish_only_when_asked():
     assert "Hinglish" in hinglish.user and "copied exactly" in hinglish.user
 
 
-async def test_hinglish_asr_uses_sarvam_codemix_and_whisper_autodetect(monkeypatch):
+async def test_hinglish_asr_uses_sarvam_then_whisper_autodetect(monkeypatch):
     seen = {}
 
     async def fake_wav(audio, mime):
@@ -50,3 +50,63 @@ async def test_hinglish_asr_uses_sarvam_codemix_and_whisper_autodetect(monkeypat
     monkeypatch.setattr(settings, "groq_api_key", "k")
     t = await speech.transcribe(b"unique-hinglish-audio", "audio/wav", "hinglish", providers=["sarvam", "groq", "mock"])
     assert seen == {"sarvam": "hinglish", "groq": None} and t.provider == "groq"
+
+
+async def test_hinglish_sarvam_asks_for_latin_script(monkeypatch):
+    """D69: Sarvam's codemix mode answers in Devanagari; translit keeps 'assign token' matchable."""
+    sent = {}
+
+    class FakeResp:
+        def raise_for_status(self): ...
+        def json(self): return {"transcript": "maine assign token use kiya", "language_code": "hi-IN"}
+
+    class FakeClient:
+        async def post(self, url, **kw):
+            sent.update(kw["data"])
+            return FakeResp()
+
+    monkeypatch.setattr(speech.http, "client", lambda **kw: FakeClient())
+    t = await speech._sarvam(b"x", "audio/wav", "hinglish")
+    assert sent["mode"] == "translit" and t.text == "maine assign token use kiya"
+
+
+def _wav(seconds: float, rate: int = 16000) -> bytes:
+    import io
+    import wave
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"\0\0" * int(rate * seconds))
+    return buf.getvalue()
+
+
+def test_long_wav_is_split_under_sarvams_30s_limit():
+    """D13: Sarvam rejects clips over 30 s; a 70 s answer becomes 25+25+20 s pieces, a short one stays whole."""
+    import io
+    import wave
+    short = _wav(20)
+    assert speech.wav_chunks(short) == [short]
+    pieces = speech.wav_chunks(_wav(70))
+    lengths = [wave.open(io.BytesIO(p)).getnframes() / 16000 for p in pieces]
+    assert lengths == [25, 25, 20]
+    assert speech.wav_chunks(b"not a wav") == [b"not a wav"]
+
+
+async def test_sarvam_transcribes_each_piece_and_joins(monkeypatch):
+    calls = []
+
+    class FakeResp:
+        def __init__(self, n): self.n = n
+        def raise_for_status(self): ...
+        def json(self): return {"transcript": f"part{self.n}", "language_code": "en-IN"}
+
+    class FakeClient:
+        async def post(self, url, **kw):
+            calls.append(kw["files"]["file"][1])
+            return FakeResp(len(calls))
+
+    monkeypatch.setattr(speech.http, "client", lambda **kw: FakeClient())
+    t = await speech._sarvam(_wav(55), "audio/wav", "en")
+    assert len(calls) == 3 and t.text == "part1 part2 part3"

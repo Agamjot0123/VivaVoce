@@ -40,6 +40,7 @@ class QuestionView:
     follow_up_asked: bool = False
     source: dict = field(default_factory=dict)  # {kind, path, start, end, page}
     text: str = ""
+    override: int | None = None                 # D68: instructor's mark wins
 
 
 def base_score(key_points: list[dict], covered: set[str]) -> int:
@@ -64,6 +65,8 @@ def _from_classification(cls: str | None, base: int, key_points: list[dict]) -> 
 
 def question_score(q: QuestionView) -> int | None:
     """None = not_asked (excluded). Otherwise 0..4."""
+    if q.override is not None and q.status != "not_asked":
+        return q.override
     if q.status == "not_asked" or (q.status in ("pending", "asked") and q.answer is None):
         return None
     if q.status == "skipped" or q.answer is None or q.answer.classification == "skipped":

@@ -93,3 +93,29 @@ Format: `## YYYY-MM-DD — title`, then what was done, files touched, and outcom
 - `make record` fifth run **succeeded**: every answer got its scripted result (Q2/Q6 vague → follow-ups, Q4 wrong, Q8 no answer, rest specific) via Groq (Gemini still 503); 10 Sarvam voice clips + 10 assessments recorded (20 files, 2.5 MB of audio).
 - The recorded question audio exposed two bugs, both fixed: (1) D65 — Skip/Space/mic were ignored while the next question was read aloud; (2) D64 — "mock" mode called real Groq/Whisper whenever a key was in `.env` (Whisper invented text for the fake mic's silence). Tests: +2 offline tests (verified to fail without the fix) → **91 pytest pass**; **Playwright 12 passed / 2 skipped** with the new recordings.
 - Committed + pushed the recording-run work. D66: Groq 413 → trimmed planning prompt retried (+1 test; live Groq check returned a real plan). D67: S4 practice walkthrough (+1 Playwright test); room header link fixed for axe `label-content-name-mismatch`. **92 pytest pass; Playwright 13 passed / 2 skipped.**
+
+## 2026-12-12 — One-click on/off + Hackstarter Foundation kit
+- `scripts/site.sh` (`on|off|toggle|status`; loads nvm's Node 24 because Windows-launched WSL shells skip `.bashrc`) and `VivaVoce On-Off.bat` in the project root (double-click from Windows: starts in a minimised window and opens the browser, or stops).
+- Created `../Hackstarter Foundation/` — reusable kit for the next projects: frontend techniques + "good frontend" checklist, lessons learned, generic conventions skill, verify/run-app skill templates, lint hook, plugin/setup notes, on/off scripts.
+
+## 2026-12-13 — Research-driven improvements, live provider checks, full documentation
+- Research (docs/related-work.md): NYU Stern voice oral exams, Barba & Stegner conversational exam, Church/Drake/Harris viva simulator, Georgia Tech Socratic Mind, CoralTalk, VivaSensei, CodeViva and repo-interview tools. No open project combines voice + the student's own code + quote-backed marks.
+- **D68 instructor review**: adjust a question's mark (0–4) with a required reason; `services.rescore` recomputes criteria/total/band/revision items (also used by `score_viva` now); audit log; migration 0004 (up/down/up + `alembic check` clean). Report shows "Adjusted by your instructor" with the examiner's original mark; HTML/PDF template too. Instructor-facing answer labels ("What the student said").
+- **D69 Hinglish bug found by a live check**: Sarvam `codemix` returned Devanagari, so Hinglish answers could never match key points → `translit` (verified live: "Maine assign token function mein select for update use kiya…") + regression test.
+- **D70** one question per turn (plan rejection + follow-up trim). **D71** Repeat question (`R`), "I need a moment", quick-viva link on New viva.
+- Sonner toast text colours darkened to pass WCAG AA (axe caught 4.25:1 on the success toast).
+- Installed WeasyPrint (`make setup` now runs `uv sync --extra pdf`): PDF export works locally.
+- Live checks with the real keys: Groq and Gemini JSON calls OK (first attempt failed on network, retry OK; Gemini ~11 s); Sarvam TTS + STT OK; quick viva of `pallets/itsdangerous` planned by Groq (`TimestampSigner.sign`, `src/itsdangerous/timed.py L22–82`); `scripts/smoke.sh` passed against the local stack.
+- Docs: `docs/user-guide.md`, `instructor-guide.md`, `architecture.md`, `api.md`, `troubleshooting.md`, `related-work.md`; README docs index + on/off section.
+- Gates: ruff clean, **97 pytest pass**, ESLint + tsc clean, `next build` OK, **Playwright 14 passed / 2 skipped** (new `e2e/review.spec.ts`, repeat-question step in `viva.spec.ts`). Screenshots of room, report, adjust form, instructor list and mobile reviewed.
+- Not done: ffmpeg (needs sudo), Docker locally (not installed; CI covers it).
+
+## 2026-12-13 — Next.js "dropped segment" insight, ffmpeg + long Sarvam answers
+- User saw the Next 16.5 dev Insight "could not validate that a segment has instant navigation … page.tsx dropped from rendering" on `/vivas`. Read `node_modules/next/dist/docs/messages/instant-unrendered-segment.md`: cause was `AppShell` returning a skeleton instead of `{children}` until `/auth/me` loaded (always the case at prerender). Fixed by rendering the shell + page always (D73). Verified: 7 student/instructor pages in `next dev`, no new validation errors in the server log, dev badge clean.
+- User installed ffmpeg 8.0.1. Live check showed Sarvam STT rejects > 30 s (400) while answers may be 90 s and D13 chunking had never been written → `wav_chunks` + concurrent piece transcription (D72); live 50 s answer → 139 words. +2 tests.
+
+## 2026-12-13 — Colour themes (D74)
+- Five palettes designed in OKLCH and checked with a contrast script before use (Classic's dark accent text was 4.13:1 on its tint → raised). Default **Peacock**; options Chalkboard, Inkwell, Phosphor, Classic; appearance System/Light/Dark. `lib/theme.ts` (store), `lib/theme-script.ts` (pre-paint script), `components/patterns/theme-picker.tsx` (header button on landing, app shell and room).
+- Replaced hard-coded indigo (`oklch(0.45 0.19 275)` accent text, heatmap hue 275) with tokens; code view uses shiki dual themes; Sonner follows the appearance; removed unused `BRAND.accent`.
+- Found while doing it: Tailwind `dark:` variants never applied (no `.dark` class) → dark-mode badges used light text colours. Headline gradient's second colour was ~2:1 on paper in light themes → mixed toward the text colour.
+- axe (serious/critical) on landing, vivas, new viva, report, cohort, instructor report × 5 themes × light/dark: 2 issues in Chalkboard dark (highlighted code line tint, warning badge) fixed → 0. New `e2e/theme.spec.ts`.

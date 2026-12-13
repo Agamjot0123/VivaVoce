@@ -151,6 +151,11 @@ class AnswerTextIn(BaseModel):
     text: str = Field(max_length=4000)
 
 
+class OverrideIn(BaseModel):
+    score: int | None = Field(None, ge=0, le=4)       # None clears the adjustment
+    note: str = Field("", max_length=500)
+
+
 class TickIn(BaseModel):
     seconds_used: int = 0
 
@@ -235,6 +240,8 @@ class QuestionReport(BaseModel):
     follow_up: "QuestionReport | None" = None
     mentioned: list[str] = []               # S4: identifiers from the cited code the student named
     mentioned_lines: list[int] = []
+    override_note: str | None = None        # D68: set when an instructor adjusted this mark
+    computed_score: int | None = None       # the examiner's mark before the instructor's adjustment
 
 
 class ReportOut(BaseModel):

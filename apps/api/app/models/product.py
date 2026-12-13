@@ -94,6 +94,9 @@ class Question(IdMixin, Base):
     hint: Mapped[str | None] = mapped_column(Text)
     audio_document_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("documents.id"))
     status: Mapped[str] = mapped_column(String(12), default="pending")
+    # D68: an instructor's mark (0–4) replaces the computed one; the reason is shown to the student
+    override_score: Mapped[int | None] = mapped_column(SmallInteger)
+    override_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     __table_args__ = (Index("ix_questions_viva", "viva_id", "ordinal"),)

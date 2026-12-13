@@ -19,7 +19,7 @@ function cellStyle(v: number): React.CSSProperties {
   const t = v / 4;
   const dark = t >= 0.5;
   const l = dark ? 0.55 - (t - 0.5) * 0.3 : 0.97 - t * 0.5;
-  return { background: `oklch(${l} ${0.03 + t * 0.13} 275)`, color: dark ? "white" : "oklch(0.25 0.03 275)" };
+  return { background: `oklch(${l} ${0.03 + t * 0.13} var(--brand-hue))`, color: dark ? "white" : "oklch(0.25 0.03 var(--brand-hue))" };
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

@@ -405,6 +405,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vivas/{viva_id}/questions/{qid}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Override Mark
+         * @description D68: an instructor adjusts one question's mark (or clears the adjustment); totals are recomputed.
+         */
+        put: operations["override_mark_api_v1_vivas__viva_id__questions__qid__override_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vivas/{viva_id}/report.pdf": {
         parameters: {
             query?: never;
@@ -654,6 +674,16 @@ export interface components {
             /** Clock Seconds Left */
             clock_seconds_left: number;
         };
+        /** OverrideIn */
+        OverrideIn: {
+            /** Score */
+            score?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** QuestionOut */
         QuestionOut: {
             /** Id */
@@ -730,6 +760,10 @@ export interface components {
              * @default []
              */
             mentioned_lines: number[];
+            /** Override Note */
+            override_note?: string | null;
+            /** Computed Score */
+            computed_score?: number | null;
         };
         /** QuickVivaIn */
         QuickVivaIn: {
@@ -1675,6 +1709,42 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    override_mark_api_v1_vivas__viva_id__questions__qid__override_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                viva_id: string;
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

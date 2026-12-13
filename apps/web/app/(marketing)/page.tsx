@@ -7,6 +7,7 @@ import { Scrolly } from "@/components/marketing/scrolly";
 import { CountUp } from "@/components/motion/count-up";
 import { buttonClass } from "@/components/ui/button";
 import { LimitationsPanel } from "@/components/viva/limitations-panel";
+import { ThemePicker } from "@/components/patterns/theme-picker";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ const BUILT_WITH = ["Gemini", "Groq Whisper", "Sarvam bulbul", "FastAPI", "Next.
   "Python", "TypeScript", "JavaScript", "Java", "Go", "Web Speech API", "Server-Sent Events"];
 
 const TONE: Record<string, string> = {
-  primary: "bg-primary/10 text-[oklch(0.45_0.19_275)] dark:text-primary",
+  primary: "bg-primary/10 text-primary-text",
   info: "bg-info/15 text-foreground",
   warning: "bg-warning/20 text-foreground",
   danger: "bg-danger/15 text-foreground",
@@ -45,7 +46,10 @@ export default function Landing() {
             <a href="#questions" className="hover:text-foreground">Questions</a>
             <a href="#features" className="hover:text-foreground">Features</a>
           </nav>
-          <Link href="/login" className={buttonClass("outline", "sm")}>Sign in</Link>
+          <div className="flex items-center gap-1">
+            <ThemePicker />
+            <Link href="/login" className={buttonClass("outline", "sm")}>Sign in</Link>
+          </div>
         </div>
       </header>
 
