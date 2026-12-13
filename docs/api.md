@@ -15,13 +15,18 @@ A viva can be addressed by its UUID or its code (`VIVA-DEMO-01`). Another studen
 | POST | `/api/v1/auth/login` | anyone | `{email, password}` → user + cookie |
 | POST | `/api/v1/auth/demo` | demo mode | `{role: "student"\|"instructor"}` → demo user + cookie |
 | POST | `/api/v1/auth/logout` | signed in | clear the cookie |
-| GET | `/api/v1/auth/me` | signed in | current user |
+| GET | `/api/v1/auth/me` | signed in | current user (`is_demo` says whether it's a shared demo account) |
+| POST | `/api/v1/auth/password` | signed in, not demo | `{current, new}` (new ≥ 8 chars) → 204; wrong current → 401 |
+| GET | `/api/v1/people` | instructor | every account |
+| POST | `/api/v1/people` | instructor, not demo | `{email, name, role, password}` → 201 created / 200 updated (same email = new password; not another instructor's account) |
+
+Ten wrong passwords for one email within 15 minutes → `429 auth.too_many_attempts` for 15 minutes.
 
 ## Documents and jobs
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/api/v1/documents` | upload a report PDF (multipart, ≤ 15 MB) |
-| GET | `/api/v1/documents/{id}` · `/file` | metadata · the file (owner or instructor) |
+| GET | `/api/v1/documents/{id}` · `/file` | metadata · the file (owner or instructor; supports `Range`) |
 | GET | `/api/v1/jobs/{id}` | job status |
 | GET | `/api/v1/jobs/{id}/events` | **SSE**: past events, then live ones until the job ends |
 

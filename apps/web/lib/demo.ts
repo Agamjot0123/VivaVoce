@@ -14,3 +14,7 @@ export const DEMO_BEATS: DemoBeat[] = [
   { key: "7", label: "Evidence + GitHub links", href: "/vivas/VIVA-DEMO-01/report?open=4" },
   { key: "8", label: "Judge's repo", href: "/vivas/new?quick=1" },
 ];
+
+/** Shown wherever a visitor might share something: demo accounts are shared and wiped on reset. */
+export const DEMO_NOTICE =
+  "Public demo: everyone shares these accounts and the data is reset regularly. Don't upload anything private.";

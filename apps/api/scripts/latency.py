@@ -8,7 +8,7 @@ import tempfile
 import time
 
 _tmp = tempfile.mkdtemp(prefix="vivavoce-latency-")
-os.environ.update({"DATABASE_URL": f"sqlite+aiosqlite:///{_tmp}/l.db", "UPLOAD_DIR": f"{_tmp}/up",
+os.environ.update({"DATABASE_URL": f"sqlite+aiosqlite:///{_tmp}/l.db",
                    "JOBS_MODE": "inline", "AI_PROVIDER": "mock", "SPEECH_PROVIDER": "mock", "ENV": "test",
                    "GEMINI_API_KEY": "", "GROQ_API_KEY": "", "SARVAM_API_KEY": ""})
 

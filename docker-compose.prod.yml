@@ -1,0 +1,46 @@
+# Hosting overlay: adds Caddy (HTTPS on 80/443) in front of the stack and keeps every other port private.
+#   1. point a DNS A record for your domain at the server
+#   2. in .env set DOMAIN, ENV=prod, JWT_SECRET (32+ random chars) and your API keys — see docs/deploy.md
+#   3. docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+# The API refuses to start with ENV=prod and a missing/default JWT_SECRET (D75).
+
+x-hosted-env: &hosted-env
+  ENV: prod                     # Secure cookies; needs a strong JWT_SECRET
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env to 32+ random characters}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env (e.g. viva.example.edu)}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data          # certificates: keep this volume
+      - caddy_config:/config
+    depends_on:
+      web: { condition: service_healthy }
+
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+    ports: !reset []
+    environment: *hosted-env
+  worker:
+    restart: unless-stopped
+    environment: *hosted-env
+  web:
+    restart: unless-stopped
+    ports: !reset []
+    build:
+      args:
+        # hides the one-click demo logins and Examiner's notes when DEMO_MODE=false
+        NEXT_PUBLIC_DEMO_MODE: ${DEMO_MODE:-true}
+
+volumes:
+  caddy_data:
+  caddy_config:

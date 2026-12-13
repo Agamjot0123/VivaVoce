@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select
+import structlog
+from sqlalchemy import delete, exists, or_, select
 
 from app.ai import gateway
 from app.ai.ocr import ocr_pdf
@@ -17,10 +18,12 @@ from app.domain.viva import DEMO_CODE
 from app.domain.viva import passages as P
 from app.domain.viva import repo as R
 from app.domain.viva.verify import verify_quote
-from app.models.core import User
+from app.models.core import Document, FileBlob, User
 from app.models.product import Answer, Question, Viva
 from app.schemas.product import QuestionPlan
 from app.services.viva import build_views, questions_and_answers, repo_info
+
+log = structlog.get_logger()
 
 SEED = Path(settings.seed_dir)
 SAMPLE_DIR = SEED / "sample-repo" / "campus-canteen-queue"
@@ -420,6 +423,16 @@ async def seed_completed_viva(db, ctx: _SeedContext, student: User, *, code: str
     return viva
 
 
+async def _drop_unused_files(db, demo_ids: list[str]) -> None:
+    """Uploads nothing points at any more (the vivas above are gone): demo users' files and any viva audio, then
+    the stored bytes no document uses — otherwise a public demo slowly fills the database (D78)."""
+    used = or_(exists().where(Viva.report_document_id == Document.id),
+               exists().where(Question.audio_document_id == Document.id),
+               exists().where(Answer.audio_document_id == Document.id))
+    await db.execute(delete(Document).where(~used, or_(Document.owner_id.in_(demo_ids), Document.kind != "report")))
+    await db.execute(delete(FileBlob).where(~exists().where(Document.sha256 == FileBlob.sha256)))
+
+
 async def reset_demo() -> None:
     """Remove every viva owned by demo users plus all quick vivas, then re-create VIVA-DEMO-01."""
     snap = build_sample_cache()
@@ -436,6 +449,7 @@ async def reset_demo() -> None:
                 await db.execute(Question.__table__.update().where(Question.id.in_(q_ids)).values(parent_id=None))
                 await db.execute(delete(Question).where(Question.id.in_(q_ids)))
             await db.execute(delete(Viva).where(Viva.id.in_(viva_ids)))
+        await _drop_unused_files(db, demo_ids)
         ctx = await _seed_context(db, snap, pdf)
         started = datetime(2026, 11, 26, 10, 0, tzinfo=UTC)
         await seed_completed_viva(db, ctx, users["student"], code=DEMO_CODE, started=started, seconds=402,
@@ -445,6 +459,30 @@ async def reset_demo() -> None:
                                       started=started + timedelta(hours=n), github_username=gh)
         await db.commit()
     write_sample_plan_replay(snap, pdf)
+
+
+ACTIVE = ("preparing", "ready", "in_progress", "scoring")
+
+
+async def demo_is_idle(within_minutes: int = 30) -> bool:
+    """No viva was started or touched recently, so a reset won't pull one out from under a visitor."""
+    since = datetime.now(UTC) - timedelta(minutes=within_minutes)
+    async with SessionLocal() as db:
+        return not await db.scalar(select(exists().where(Viva.status.in_(ACTIVE), Viva.updated_at > since)))
+
+
+async def demo_reset_loop() -> None:
+    """Hosted demo: a fresh demo every DEMO_RESET_HOURS even if the host never restarts (D78)."""
+    import asyncio
+    while True:
+        await asyncio.sleep(settings.demo_reset_hours * 3600)
+        while not await demo_is_idle():
+            await asyncio.sleep(600)
+        try:
+            await reset_demo()
+            log.info("demo_reset", reason="scheduled")
+        except Exception as exc:  # noqa: BLE001 — try again next period
+            log.warning("demo_reset_failed", error=str(exc))
 
 
 async def seed_all() -> dict:

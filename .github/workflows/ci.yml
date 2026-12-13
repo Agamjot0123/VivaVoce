@@ -102,5 +102,18 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200
+      - run: docker compose down -v
+      - name: Hosting overlay — Caddy HTTPS (internal cert for localhost), private ports, ENV=prod
+        env: { DOMAIN: localhost, JWT_SECRET: ci-only-secret-0123456789-abcdefghijklmnop }
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build --detach --wait --wait-timeout 300
+          echo insecure > ~/.curlrc      # Caddy's local CA for localhost
+          scripts/smoke.sh https://localhost
+          ! curl -fsS -m 3 http://localhost:8000/healthz   # API not published
+      - name: Hosting overlay logs on failure
+        if: failure()
+        env: { DOMAIN: localhost, JWT_SECRET: ci-only-secret-0123456789-abcdefghijklmnop }
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=200
       - if: always()
-        run: docker compose down -v
+        env: { DOMAIN: localhost, JWT_SECRET: ci-only-secret-0123456789-abcdefghijklmnop }
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v

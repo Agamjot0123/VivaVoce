@@ -1,16 +1,18 @@
 "use client";
 
-import { GraduationCap, LogOut, Menu, Plus, UserRound, Users } from "lucide-react";
+import { GraduationCap, KeyRound, LogOut, Menu, Plus, UserCog, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Input, Label } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemePicker } from "@/components/patterns/theme-picker";
 import { LoadingCards } from "@/components/patterns/states";
-import { ApiError } from "@/lib/api/client";
-import { useDemoLogin, useLogout, useMe } from "@/lib/api/hooks";
+import { ApiError, errorTitle } from "@/lib/api/client";
+import { changePassword, useDemoLogin, useLogout, useMe } from "@/lib/api/hooks";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { IS_DEMO } from "@/lib/demo";
@@ -30,7 +32,7 @@ function Nav({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
   const items = [
     { href: "/vivas", label: role === "instructor" ? "All vivas" : "My vivas", icon: GraduationCap },
     ...(role === "student" ? [{ href: "/vivas/new", label: "New viva", icon: Plus }] : []),
-    ...(role === "instructor" ? [{ href: "/cohort", label: "Cohort", icon: Users }] : []),
+    ...(role === "instructor" ? [{ href: "/cohort", label: "Cohort", icon: Users }, { href: "/people", label: "People", icon: UserCog }] : []),
   ];
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
@@ -61,6 +63,50 @@ function RoleSwitcher({ role }: { role: string }) {
         </button>
       ))}
     </div>
+  );
+}
+
+function PasswordButton() {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const close = () => { setOpen(false); setCurrent(""); setNext(""); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await changePassword(current, next);
+      toast.success("Password changed");
+      close();
+    } catch (err) {
+      toast.error(errorTitle(err, "Couldn't change the password"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="ghost" size="icon" aria-label="Change password" onClick={() => setOpen(true)}>
+        <KeyRound className="size-4" />
+      </Button>
+      <Dialog open={open} onClose={close} title="Change password">
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pw-current">Current password</Label>
+            <Input id="pw-current" type="password" autoComplete="current-password" value={current}
+              onChange={(e) => setCurrent(e.target.value)} required />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pw-new">New password</Label>
+            <Input id="pw-new" type="password" autoComplete="new-password" minLength={8} maxLength={200} value={next}
+              onChange={(e) => setNext(e.target.value)} required aria-describedby="pw-hint" />
+            <p id="pw-hint" className="text-xs text-muted-foreground">At least 8 characters.</p>
+          </div>
+          <Button type="submit" disabled={busy}>Save password</Button>
+        </form>
+      </Dialog>
+    </>
   );
 }
 
@@ -100,8 +146,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ThemePicker />
             {user ? (
               <>
-                <RoleSwitcher role={user.role} />
+                {user.is_demo && <RoleSwitcher role={user.role} />}
                 <span className="hidden items-center gap-1 text-sm sm:flex"><UserRound className="size-4" aria-hidden />{user.name}</span>
+                {!user.is_demo && <PasswordButton />}
               </>
             ) : <Skeleton className="h-8 w-48" />}
             <Button variant="ghost" size="icon" aria-label="Sign out"

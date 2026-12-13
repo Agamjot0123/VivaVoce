@@ -10,7 +10,7 @@ import { api, errorTitle } from "@/lib/api/client";
 import { signedIn, useDemoLogin, type User } from "@/lib/api/hooks";
 import { BRAND } from "@/lib/brand";
 import { useQueryClient } from "@tanstack/react-query";
-import { IS_DEMO } from "@/lib/demo";
+import { DEMO_NOTICE, IS_DEMO } from "@/lib/demo";
 
 
 export function LoginView() {
@@ -51,6 +51,7 @@ export function LoginView() {
             <Button size="lg" variant="outline" onClick={() => demo.mutate("instructor", { onSuccess: go })} disabled={demo.isPending}>
               <Presentation className="size-5" aria-hidden /> Continue as Prof. Iyer (instructor)
             </Button>
+            <p className="text-xs text-muted-foreground">{DEMO_NOTICE}</p>
           </div>
         )}
         <form onSubmit={submit} className="flex flex-col gap-3 border-t pt-6">

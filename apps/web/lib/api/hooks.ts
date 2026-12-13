@@ -21,6 +21,8 @@ export type QuestionReport = S["QuestionReport"];
 export type RepoPreview = S["RepoPreviewOut"];
 export type JobStarted = S["JobStarted"];
 export type CohortOut = S["CohortOut"];
+export type Person = S["PersonOut"];
+export type PersonIn = S["PersonIn"];
 
 export const useMe = () =>
   useQuery({ queryKey: ["me"], queryFn: () => api<User>("/api/v1/auth/me"), retry: false, staleTime: 60_000 });
@@ -115,5 +117,10 @@ export const endViva = (id: string) => api<{ job_id: string | null }>(`/api/v1/v
 /** D68: instructor adjusts one question's mark (score null clears it); returns the recomputed report. */
 export const overrideMark = (id: string, qid: string, score: number | null, note: string) =>
   api<ReportOut>(`/api/v1/vivas/${id}/questions/${qid}/override`, { method: "PUT", json: { score, note } });
+
+export const usePeople = () => useQuery({ queryKey: ["people"], queryFn: () => api<Person[]>("/api/v1/people") });
+export const addPerson = (body: PersonIn) => api<Person>("/api/v1/people", { method: "POST", json: body });
+export const changePassword = (current: string, next: string) =>
+  api<void>("/api/v1/auth/password", { method: "POST", json: { current, new: next } });
 
 export const demoReset = () => api<void>("/api/v1/demo/reset", { method: "POST" });

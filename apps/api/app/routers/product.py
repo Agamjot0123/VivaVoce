@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import HTMLResponse
 from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,7 +40,7 @@ from app.schemas.product import (
 from app.services import viva as S
 from app.services.cohort import build_cohort, cohort_csv
 from app.services.pdf import pdf_available, render_html, render_pdf
-from app.storage import base_mime, store_document
+from app.storage import base_mime, file_response, store_document
 
 router = APIRouter(prefix="/api/v1", tags=["vivas"])
 AUDIO_MIMES = {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg", "video/webm"}
@@ -315,7 +315,8 @@ async def report_html(viva_id: str, db: AsyncSession = Depends(get_db), user: Us
 
 
 @router.get("/questions/{qid}/audio")
-async def question_audio(qid: str, db: AsyncSession = Depends(get_db), user: User = Depends(current_user)):
+async def question_audio(qid: str, request: Request, db: AsyncSession = Depends(get_db),
+                         user: User = Depends(current_user)):
     q = await db.get(Question, qid)
     if not q:
         raise NotFound()
@@ -323,7 +324,7 @@ async def question_audio(qid: str, db: AsyncSession = Depends(get_db), user: Use
     if not S.can_read(user, viva) or not q.audio_document_id:
         raise NotFound()
     doc = await db.get(Document, q.audio_document_id)
-    return FileResponse(doc.storage_path, media_type=doc.mime)
+    return await file_response(request, db, doc)
 
 
 # ------------------------------------------------------------------ cohort (stretch S1, S5)

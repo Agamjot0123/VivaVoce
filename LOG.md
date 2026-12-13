@@ -119,3 +119,19 @@ Format: `## YYYY-MM-DD — title`, then what was done, files touched, and outcom
 - Replaced hard-coded indigo (`oklch(0.45 0.19 275)` accent text, heatmap hue 275) with tokens; code view uses shiki dual themes; Sonner follows the appearance; removed unused `BRAND.accent`.
 - Found while doing it: Tailwind `dark:` variants never applied (no `.dark` class) → dark-mode badges used light text colours. Headline gradient's second colour was ~2:1 on paper in light themes → mixed toward the text colour.
 - axe (serious/critical) on landing, vivas, new viva, report, cohort, instructor report × 5 themes × light/dark: 2 issues in Chalkboard dark (highlighted code line tint, warning badge) fixed → 0. New `e2e/theme.spec.ts`.
+
+## 2026-12-13 — Ready for hosting (D75)
+- `docker-compose.prod.yml` + `deploy/Caddyfile` (`make prod-up` / `prod-logs`), `docs/deploy.md` (VPS, DNS, `.env`, demo vs real class, accounts, backups/restore, costs, other hosts), README section, `.env.example` `DOMAIN`.
+- API hardening: JWT secret guard, Lax cookie, login lockout, demo accounts blocked on hosted non-demo servers; `scripts/create_user.py`. +5 tests (`tests/api/test_hosting.py`).
+- CI docker job now also brings up the hosting overlay (Caddy, internal cert for localhost) and runs `smoke.sh https://localhost`, and checks the API port is not published. Docker isn't installed locally, so the overlay is verified only by CI.
+
+## 2026-12-13 — Free hosting on Vercel + Render + Neon, accounts (D76, D77)
+- User: keep their account as admin, make it prod-ready, host on Vercel for free. Researched free tiers (Render free 512 MB/sleeps 15 min/no disk; Vercel Python functions lack ffmpeg/WeasyPrint/background work; Neon free 0.5–1 GB) → Vercel web + Render API (Docker) + Neon.
+- Files in the database (`file_blobs`, migration 0005, Range responses), Neon URL normalisation, restart recovery for in-process jobs, demo seed only in demo mode, security headers in `next.config.ts`, `render.yaml`.
+- Accounts: startup admin from env (set in the local git-ignored `.env`), People page + `/api/v1/people`, change password, `is_demo` on `/auth/me`; role switch hidden for real users. `docs/deploy.md` rewritten (A: free, B: own server, C: accounts, D: limits); API, instructor, user guides + README updated.
+- Gates: 109 pytest, ruff clean; tsc + ESLint clean; build OK; Playwright 16 passed / 2 skipped (new `e2e/people.spec.ts`; the API under test gets an e2e admin via env). Note: e2e against the running `next dev` on 127.0.0.1 fails at hydration (dev-origin check) — run it against `next start` as CI does.
+- Not verified: an actual Vercel/Render/Neon deployment (needs the user's accounts).
+
+## 2026-12-13 — Demo-ready hosting (D78)
+- User decided the hosted site is demo-only. Demo reset now removes visitors' uploads/recordings and orphaned bytes; scheduled reset for hosted demos; public-demo notice on login and New viva; `render.yaml` demo defaults (browser speech, 200k token budget, no admin); deploy guide updated. +2 tests (111 pytest).
+

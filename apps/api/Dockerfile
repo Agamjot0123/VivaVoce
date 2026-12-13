@@ -24,7 +24,7 @@ COPY seed/ /app/seed/
 ENV PATH="/app/apps/api/.venv/bin:$PATH"
 
 RUN useradd --create-home --uid 10001 app \
- && mkdir -p data/uploads \
+ && mkdir -p data \
  && chown -R app:app /app/apps/api/data /app/seed \
  && chmod +x docker-entrypoint.sh
 USER app

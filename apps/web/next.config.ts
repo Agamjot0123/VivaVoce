@@ -17,6 +17,19 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Wherever the web app is served (Vercel, Docker behind Caddy, `next start`); HSTS comes from the HTTPS front.
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
+      ],
+    }];
+  },
+  poweredByHeader: false,
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${API}/api/:path*` },

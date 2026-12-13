@@ -3,6 +3,13 @@
 Sign in as an instructor (demo: **Prof. Lakshmi Iyer**, `lakshmi.iyer@demo.vivavoce.app` / `demo1234`).
 Instructors see every student's vivas; students see only their own.
 
+## People (`/people`)
+Everyone who can sign in. **Add a student or instructor** with a name, email, role and a first
+password (**Generate** makes a 12-character one); hand the password over privately. Saving a student's
+email again sets a new password — that's how you reset a forgotten one. You can't change another
+instructor's account, and the shared demo instructor can't add anyone. Change your own password with the
+key icon in the header.
+
 ## All vivas
 Every viva with student, mode, status, score and band. Open a completed one to read its report.
 

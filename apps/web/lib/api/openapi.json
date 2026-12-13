@@ -340,6 +340,105 @@
     }
    }
   },
+  "/api/v1/people": {
+   "get": {
+    "tags": [
+     "people"
+    ],
+    "summary": "List People",
+    "operationId": "list_people_api_v1_people_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PersonOut"
+         },
+         "type": "array",
+         "title": "Response List People Api V1 People Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Add Person",
+    "description": "Add an account, or (same email) update its name/role and set a new password.",
+    "operationId": "add_person_api_v1_people_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PersonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/password": {
+   "post": {
+    "tags": [
+     "people"
+    ],
+    "summary": "Change Password",
+    "operationId": "change_password_api_v1_auth_password_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasswordIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/repos/preview": {
    "get": {
     "tags": [
@@ -1618,6 +1717,103 @@
     "type": "object",
     "title": "OverrideIn"
    },
+   "PasswordIn": {
+    "properties": {
+     "current": {
+      "type": "string",
+      "title": "Current"
+     },
+     "new": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 8,
+      "title": "New"
+     }
+    },
+    "type": "object",
+    "required": [
+     "current",
+     "new"
+    ],
+    "title": "PasswordIn"
+   },
+   "PersonIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "title": "Email"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "student",
+       "instructor"
+      ],
+      "title": "Role"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 8,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "name",
+     "role",
+     "password"
+    ],
+    "title": "PersonIn"
+   },
+   "PersonOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "is_demo": {
+      "type": "boolean",
+      "title": "Is Demo"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "name",
+     "role",
+     "is_demo",
+     "created_at"
+    ],
+    "title": "PersonOut"
+   },
    "QuestionOut": {
     "properties": {
      "id": {
@@ -2404,6 +2600,10 @@
      "locale": {
       "type": "string",
       "title": "Locale"
+     },
+     "is_demo": {
+      "type": "boolean",
+      "title": "Is Demo"
      }
     },
     "type": "object",
@@ -2412,7 +2612,8 @@
      "email",
      "name",
      "role",
-     "locale"
+     "locale",
+     "is_demo"
     ],
     "title": "UserOut"
    },

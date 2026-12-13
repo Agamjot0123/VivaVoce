@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
+import { DEMO_NOTICE, IS_DEMO } from "@/lib/demo";
 import { createQuickViva, createViva, repoPreview, sampleReport, uploadReport, useCachedRepos, type RepoPreview } from "@/lib/api/hooks";
 import { cn } from "@/lib/utils";
 
@@ -112,6 +113,7 @@ export function NewVivaView() {
           <CardDescription>
             {quick ? "Paste a public GitHub repository. VivaVoce reads it and asks you one walkthrough question."
               : "VivaVoce reads your code and report, then plans 8 questions about what you actually built."}
+            {IS_DEMO && <span className="mt-1 block">{DEMO_NOTICE}</span>}
           </CardDescription>
         </CardHeader>
         <CardContent>

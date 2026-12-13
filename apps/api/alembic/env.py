@@ -4,11 +4,11 @@ import os
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
-from app.config import settings
+from app.config import async_db_url, settings
 from app.db import Base
 from app.models import core, product  # noqa: F401
 
-CORE = {"users", "documents", "jobs", "job_events", "audit_log", "ai_calls"}
+CORE = {"users", "documents", "file_blobs", "jobs", "job_events", "audit_log", "ai_calls"}
 SCOPE = os.getenv("MIGRATION_SCOPE")      # used only when autogenerating: "core" | "product"
 target_metadata = Base.metadata
 
@@ -27,7 +27,7 @@ def do_run(connection):
 
 
 async def run_online():
-    engine = create_async_engine(os.getenv("DATABASE_URL", settings.database_url))
+    engine = create_async_engine(async_db_url(os.getenv("DATABASE_URL") or settings.database_url))
     async with engine.connect() as conn:
         await conn.run_sync(do_run)
     await engine.dispose()

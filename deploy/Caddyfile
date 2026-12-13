@@ -1,0 +1,13 @@
+# Public entry point: automatic HTTPS (Let's Encrypt) for $DOMAIN, everything proxied to the web app,
+# which forwards /api/* to the API (D47) — so the browser sees one origin and the session cookie is first-party.
+{$DOMAIN} {
+	request_body {
+		max_size 20MB
+	}
+	# the other security headers come from the web app itself (next.config.ts)
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy web:3000
+}

@@ -1,6 +1,5 @@
 """Spec 0 §3.8 — documents (report upload; audio is stored internally by the viva routes)."""
-from fastapi import APIRouter, Depends, File, Form, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -8,7 +7,7 @@ from app.db import get_db
 from app.deps import current_user
 from app.errors import InvalidInput, NotFound, TooLarge
 from app.models.core import Document, User
-from app.storage import base_mime, store_document
+from app.storage import base_mime, file_response, store_document
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 ACCEPT = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
@@ -49,8 +48,9 @@ async def get_document(doc_id: str, db: AsyncSession = Depends(get_db), user: Us
 
 
 @router.get("/{doc_id}/file")
-async def get_file(doc_id: str, db: AsyncSession = Depends(get_db), user: User = Depends(current_user)):
+async def get_file(doc_id: str, request: Request, db: AsyncSession = Depends(get_db),
+                   user: User = Depends(current_user)):
     doc = await db.get(Document, doc_id)
     if not doc or not can_read(user, doc):
         raise NotFound()
-    return FileResponse(doc.storage_path, media_type=doc.mime, filename=doc.filename)
+    return await file_response(request, db, doc, download=True)

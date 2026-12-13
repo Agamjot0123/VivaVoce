@@ -24,7 +24,8 @@ export default defineConfig({
     {
       command: "cd ../api && .venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:app --port 8000",
       // tests never call real AI/speech services, even when the root .env has keys
-      env: { AI_PROVIDER: "mock", SPEECH_PROVIDER: "mock", GEMINI_API_KEY: "", GROQ_API_KEY: "", SARVAM_API_KEY: "" },
+      env: { AI_PROVIDER: "mock", SPEECH_PROVIDER: "mock", GEMINI_API_KEY: "", GROQ_API_KEY: "", SARVAM_API_KEY: "",
+        ADMIN_EMAIL: "e2e-admin@vivavoce.test", ADMIN_PASSWORD: "e2e-admin-pass", ADMIN_NAME: "E2E Admin" },
       url: "http://127.0.0.1:8000/healthz",
       reuseExistingServer: true,
       timeout: 60_000,

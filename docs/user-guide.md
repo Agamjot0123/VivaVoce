@@ -8,7 +8,8 @@ report that shows exactly what you covered, what you missed, and which lines of 
 
 ## 1. Sign in
 Open <http://localhost:3000> → **Sign in**. In demo mode use the one-click **Arjun Mehta (student)**
-button, or `arjun@demo.vivavoce.app` / `demo1234`.
+button, or `arjun@demo.vivavoce.app` / `demo1234`. In a real class your instructor gives you an email and
+a first password; change it with the key icon in the header after signing in.
 
 ## 2. Start a viva — *New viva*
 | Field | What to enter |

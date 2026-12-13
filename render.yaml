@@ -1,0 +1,41 @@
+# Render Blueprint for the API (docs/deploy.md, option A). The web app goes on Vercel; the database on Neon.
+# New → Blueprint → pick this repo. Render asks for every `sync: false` value; JWT_SECRET is generated.
+services:
+  - type: web
+    name: vivavoce-api
+    runtime: docker
+    plan: free
+    region: singapore           # same region as the Neon database
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PORT                 # the Dockerfile's uvicorn listens on 8000
+        value: "8000"
+      - key: ENV
+        value: prod
+      - key: RUN_MIGRATIONS       # alembic upgrade head + demo seed on every start
+        value: "1"
+      - key: JOBS_MODE            # no Redis needed: jobs run inside the API process
+        value: background
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL         # Neon connection string, pasted as-is (postgresql://…?sslmode=require)
+        sync: false
+      - key: DEMO_MODE            # public demo: one-click shared accounts (docs/deploy.md, section C)
+        value: "true"
+      - key: DEMO_RESET_HOURS     # fresh demo data daily (waits until no viva is in progress)
+        value: "24"
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SPEECH_PROVIDER      # mock = the browser's own voice + speech recognition: free, no spend cap needed.
+        value: mock               # For the Sarvam voice: set sarvam and add SARVAM_API_KEY (set a limit in Sarvam's console)
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: LLM_DAILY_TOKEN_BUDGET   # over budget, the demo switches to offline mock answers
+        value: "200000"

@@ -18,7 +18,7 @@ from app.domain.viva.verify import apply_guards, build_covered, heuristic_assess
 from app.errors import AppError
 from app.events import emit
 from app.jobs import JobFailed, task
-from app.models.core import Document
+from app.models.core import Document, Job
 from app.models.product import Answer, Question, RepoFile, RepoSnapshot, Viva
 from app.schemas.product import Assessment, QuestionPlan, QuickQuestion
 from app.services.viva import (
@@ -116,6 +116,19 @@ async def _voice(db, viva: Viva, questions: list[Question]) -> int:
     return made
 
 
+async def recover_interrupted() -> int:
+    """On startup with in-process jobs: anything still queued/running died with the previous process (a deploy or
+    a free host's restart). Fail those jobs and put their vivas back where the student can retry."""
+    async with SessionLocal() as db:
+        n = (await db.execute(update(Job).where(Job.status.in_(("queued", "running"))).values(
+            status="failed", error_code="job.interrupted", finished_at=datetime.now(UTC),
+            error_message="The server restarted while this was running. Please try again."))).rowcount
+        await db.execute(update(Viva).where(Viva.status == "preparing").values(status="failed"))
+        await db.execute(update(Viva).where(Viva.status == "scoring").values(status="in_progress"))
+        await db.commit()
+    return n
+
+
 # ====================================================================== prepare_viva
 
 async def _reset_status(viva_id: str, current: str, to: str) -> None:
@@ -170,7 +183,7 @@ async def _prepare_viva(job_id: str, viva_id: str) -> None:
             label = f"Reading your report ({pages_n} pages)"
             await emit(db, job_id, "read_report", label, "started", {"progress": 35})
             try:
-                ocr = await asyncio.to_thread(ocr_pdf, read_document(doc))   # CPU-bound: keep the loop free
+                ocr = await asyncio.to_thread(ocr_pdf, await read_document(db, doc))   # CPU-bound: keep the loop free
                 doc.ocr_text, doc.ocr_engine, doc.ocr_confidence, doc.status = ocr.text, ocr.engine, 1.0, "ready"
                 doc.page_count = len(ocr.pages)
                 sections = P.detect_sections(ocr.pages)
@@ -290,7 +303,7 @@ async def _assess(db, job_id: str, viva: Viva, q: Question, ans: Answer, browser
         doc = await db.get(Document, ans.audio_document_id)
         ids = await _asr_identifiers(db, viva.snapshot_id)
         hinglish = viva.language == "hinglish"            # S3: Sarvam's code-mix mode handles Hindi-English best
-        audio = await asyncio.to_thread(read_document, doc)
+        audio = await read_document(db, doc)
         t = await speech.transcribe(audio, doc.mime, viva.language or "en", prompt=", ".join(ids),
                                     providers=["sarvam", "groq", "mock"] if hinglish else ["groq", "sarvam", "mock"])
         ans.transcript, ans.asr_provider = t.text, t.provider

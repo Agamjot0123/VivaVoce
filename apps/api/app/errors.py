@@ -33,6 +33,10 @@ class InvalidCredentials(AppError):
     status, code, title = 401, "auth.invalid_credentials", "Wrong email or password"
 
 
+class TooManyAttempts(AppError):
+    status, code, title = 429, "auth.too_many_attempts", "Too many wrong passwords. Try again in 15 minutes"
+
+
 class InvalidInput(AppError):
     status, code, title = 422, "app.invalid_input", "Check the highlighted fields"
 

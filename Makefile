@@ -4,7 +4,7 @@ WEB := apps/web
 PY  := $(API)/.venv/bin/python
 
 .PHONY: help setup seed api web dev build test test-api lint lint-api lint-web typecheck e2e \
-        migrate openapi record latency smoke graph docker-up docker-down docker-logs clean
+        migrate openapi record latency smoke graph docker-up docker-down docker-logs prod-up prod-logs clean
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -74,6 +74,14 @@ docker-up: ## Full stack in Docker: Postgres, Redis, API, worker, web → http:/
 
 docker-down: ## Stop the Docker stack (keeps data volumes; add -v to wipe)
 	docker compose down
+
+PROD = docker compose -f docker-compose.yml -f docker-compose.prod.yml
+
+prod-up: ## Hosted stack: Docker + Caddy HTTPS for $$DOMAIN (see docs/deploy.md)
+	$(PROD) up --build -d --wait
+
+prod-logs:
+	$(PROD) logs -f --tail=100
 
 docker-logs:
 	docker compose logs -f --tail=100

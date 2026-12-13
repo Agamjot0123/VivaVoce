@@ -60,15 +60,18 @@ never loses progress.
 | Table | Holds |
 |---|---|
 | `users` | email, name, role (`student`/`instructor`), argon2 hash, `is_demo` |
-| `documents` | uploaded PDFs, answer audio, examiner audio |
+| `documents`, `file_blobs` | metadata of uploaded PDFs, answer audio, examiner audio · their bytes, by SHA-256 (in the database, so hosts with temporary disks lose nothing) |
 | `repo_snapshots`, `repo_files` | a repo at one commit: metadata, contributors, the filtered files |
 | `vivas` | code (`VIVA-XXXXXX`), student, mode, language, status, clock, scores, band, revision items |
 | `questions` | ordinal, category, text, source (path/lines or page), key points, hint, status, follow-up parent, instructor override |
 | `answers` | transcript, audio, classification, covered points with quotes, score, feedback |
 | `jobs`, `job_events` | background work and its progress |
-| `ai_calls`, `audit_log` | every provider call (latency, tokens, ok); every instructor adjustment |
+| `ai_calls`, `audit_log` | every provider call (latency, tokens, ok); every instructor adjustment, account change and password change |
 
 ## Security and privacy
-JWT in an HttpOnly cookie (Secure outside dev); argon2 passwords; role checks on instructor endpoints;
+JWT in an HttpOnly, SameSite=Lax cookie (Secure outside dev); the API won't start on a hosted server
+with a weak `JWT_SECRET`; argon2 passwords with a 10-failures-per-15-min lockout per email; role checks on instructor endpoints;
 another student's viva or job is a 404; uploads are size- and type-checked; prompts run through
 redaction and injection stripping; CSV cells are formula-safe; problem+json errors never leak stack traces.
+Hosted deployments sit behind Caddy (HTTPS, HSTS, security headers) with only ports 80/443 public —
+see [deploy.md](deploy.md).

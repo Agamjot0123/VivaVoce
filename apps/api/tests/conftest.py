@@ -5,7 +5,6 @@ _tmp = tempfile.mkdtemp(prefix="vivavoce-test-")
 os.environ.update({
     # TEST_DATABASE_URL runs the suite on Postgres (CI); default is a throwaway SQLite file
     "DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite+aiosqlite:///{_tmp}/test.db",
-    "UPLOAD_DIR": f"{_tmp}/uploads",
     "JOBS_MODE": "inline",
     "AI_PROVIDER": "mock",
     "SPEECH_PROVIDER": "mock",

@@ -14,7 +14,6 @@ import tempfile
 _tmp = tempfile.mkdtemp(prefix="vivavoce-record-")
 os.environ.update({
     "DATABASE_URL": f"sqlite+aiosqlite:///{_tmp}/record.db",
-    "UPLOAD_DIR": f"{_tmp}/uploads",
     "JOBS_MODE": "inline",
     "AI_RECORD": "true",
     "DEMO_MODE": "false",          # replay files are only read in demo/mock mode, so real providers are called

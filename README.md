@@ -15,6 +15,7 @@ questions, speech-to-text and the examiner's voice.
 | [Instructor guide](docs/instructor-guide.md) | Cohort dashboard, reviewing and adjusting marks, CSV export, integrity notes |
 | [Architecture](docs/architecture.md) | How the pieces fit: API, jobs, AI gateway, scoring, data model, security |
 | [API reference](docs/api.md) | Every endpoint (live Swagger at <http://localhost:8000/docs>) |
+| [Hosting](docs/deploy.md) | Free (Vercel + Render + Neon) or your own server: setup, accounts, limits, backups |
 | [Troubleshooting](docs/troubleshooting.md) | Ports, microphone, providers, PDF, demo data |
 | [Related work](docs/related-work.md) | Similar projects and research, and what VivaVoce adopted from them |
 | [Frontend techniques](docs/frontend-techniques.md) | The motion/depth layer and its accessibility rules |
@@ -75,6 +76,13 @@ make smoke              # end-to-end check through the web proxy
 Runs Postgres 17, Redis 7, the API (migrates and seeds on start), an arq worker for background jobs,
 and the web app on http://localhost:3000. `make docker-down` stops it (`docker compose down -v` also
 wipes data).
+
+## Hosting on the web
+
+**Free:** web app on **Vercel**, API on **Render** (free Docker service, [`render.yaml`](render.yaml)),
+database on **Neon**. **Own server:** `make prod-up` (Docker + Caddy automatic HTTPS). Set
+`ADMIN_EMAIL`/`ADMIN_PASSWORD` for the first instructor, who adds everyone else on the **People** page.
+Step-by-step for both: [docs/deploy.md](docs/deploy.md).
 
 ## Configuration
 
